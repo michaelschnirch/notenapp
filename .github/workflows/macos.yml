@@ -1,0 +1,81 @@
+name: Mac-App bauen
+
+# Baut die Mac-App (für Apple-Chips und Intel), signiert sie mit dem
+# Developer-ID-Zertifikat und lässt sie von Apple beglaubigen (Notarisierung).
+# Ergebnis: "Actions" → dieser Lauf → "Artifacts" → Notenapp-Mac (.dmg).
+# Einmalig nötig (Repository → Settings → Secrets and variables → Actions):
+#   APPLE_CERTIFICATE           .p12-Datei des Developer-ID-Zertifikats als base64-Text
+#   APPLE_CERTIFICATE_PASSWORD  Passwort, das beim Exportieren der .p12 vergeben wurde
+#   APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8  wie beim iPhone-Bau
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    env:
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Geheimnisse prüfen
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_API_ISSUER APPLE_API_KEY APPLE_API_KEY_P8; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v fehlt"; exit 1; fi
+          done
+      - name: Zertifikat in einen eigenen Schlüsselbund laden
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/build.keychain-db"
+          KCPW=$(openssl rand -hex 16)
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -t 3600 -u "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          ID=$(security find-identity -v -p codesigning "$KC" | grep "Developer ID Application" | head -1 | awk -F'"' '{print $2}')
+          if [ -z "$ID" ]; then
+            echo "::error::Kein Zertifikat vom Typ 'Developer ID Application' gefunden."
+            security find-identity -v -p codesigning "$KC"
+            exit 1
+          fi
+          echo "Signiere mit: $ID"
+          echo "APPLE_SIGNING_IDENTITY=$ID" >> "$GITHUB_ENV"
+      - name: API-Schlüssel für die Notarisierung ablegen
+        env:
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          KEYFILE="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY}.p8"
+          printf '%s\n' "$P8" > "$KEYFILE"
+          echo "APPLE_API_KEY_PATH=$KEYFILE" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - run: npm ci
+      - name: App bauen, signieren und beglaubigen
+        run: npx tauri build --target universal-apple-darwin --bundles dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Notenapp-Mac
+          path: app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
