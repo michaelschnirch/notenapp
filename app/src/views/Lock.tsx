@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { flushSave, useStore } from '../lib/store'
 import { hasVault, lock, setupVault, unlock } from '../lib/storage'
+import { initSync, resetSync } from '../lib/sync/engine'
 
 const AUTO_LOCK_MS = 5 * 60 * 1000
 
@@ -22,6 +23,7 @@ export function LockGate({ children }: { children: ReactNode }) {
     let hiddenAt = 0
     const doLock = async () => {
       await flushSave()
+      resetSync()
       lock()
       clear()
       setState('gesperrt')
@@ -48,6 +50,7 @@ export function LockGate({ children }: { children: ReactNode }) {
           await setupVault(pin)
           await load()
           setState('offen')
+          void initSync()
         }}
       />
     )
@@ -57,6 +60,7 @@ export function LockGate({ children }: { children: ReactNode }) {
         if (!(await unlock(pin))) return false
         await load()
         setState('offen')
+        void initSync()
         return true
       }}
     />

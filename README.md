@@ -15,6 +15,9 @@ Fertig im ersten Schritt:
 - Notentabelle wie in Excel mit Tastatursteuerung und Spalten verschieben (B1, B2)
 - Handy-Startseite „Jetzt“ mit mündlicher Note in drei Tipps (B5–B7, F15)
 - Hell-/Dunkelmodus, abschaltbare Farbcodierung, Rückgängig statt Nachfragen (B8–B11)
+- Verschlüsselung mit PIN (AES-256), automatische Sperre, tägliche Sicherungen, JSON-Export (T3, T7, T8)
+- Export der Notenliste als PDF und Excel, Notenspiegel drucken (F19)
+- Abgleich über WebDAV (z. B. iServ) mit Ende-zu-Ende-Verschlüsselung, Statusanzeige und Konfliktanzeige (T4–T6)
 
 ## Ausprobieren (Entwicklung)
 

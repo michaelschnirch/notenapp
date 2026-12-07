@@ -9,6 +9,7 @@ import { NewCourseForm } from './views/NewCourse'
 import { NowView } from './views/NowView'
 import { LockGate } from './views/Lock'
 import { ExportDialog } from './views/ExportDialog'
+import { SyncBadge, SyncSection } from './views/SyncSection'
 import { SettingsView } from './views/SettingsView'
 import { StudentDialog } from './views/StudentDialog'
 
@@ -42,6 +43,7 @@ function Main() {
   const mobile = useIsMobile()
   const [tab, setTab] = useState<Tab>('jetzt')
   const [creating, setCreating] = useState(false)
+  const [joining, setJoining] = useState(false)
 
   useEffect(() => {
     const root = document.documentElement
@@ -64,12 +66,21 @@ function Main() {
             onCancel={courses.length ? () => setCreating(false) : undefined}
           />
           {courses.length === 0 && (
-            <p className="hint center">
-              Erst mal ausprobieren?{' '}
-              <button className="link" onClick={() => createDemoCourse()}>
-                Beispielkurs laden
-              </button>
-            </p>
+            <>
+              <p className="hint center">
+                Erst mal ausprobieren?{' '}
+                <button className="link" onClick={() => createDemoCourse()}>
+                  Beispielkurs laden
+                </button>
+              </p>
+              <p className="hint center">
+                Schon auf einem anderen Gerät eingerichtet?{' '}
+                <button className="link" onClick={() => setJoining(!joining)}>
+                  Mit deinem Speicher verbinden
+                </button>
+              </p>
+              {joining && <SyncSection />}
+            </>
           )}
         </div>
         <UndoToast />
@@ -84,6 +95,9 @@ function Main() {
     return (
       <div className="app mobile">
         <main>
+          <div className="mobile-sync">
+            <SyncBadge onClick={() => setTab('einstellungen')} />
+          </div>
           {tab === 'jetzt' && <NowView onOpenTable={() => setTab('kurse')} />}
           {tab === 'kurse' && (
             <>
@@ -149,6 +163,7 @@ function Main() {
             </div>
           ))}
         </nav>
+        <SyncBadge onClick={() => setTab('einstellungen')} />
         <button className="secondary" onClick={() => setCreating(true)}>
           + Neuer Kurs
         </button>

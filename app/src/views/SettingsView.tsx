@@ -11,6 +11,7 @@ import {
   type BackupFile,
 } from '../lib/storage'
 import { lockNow } from './Lock'
+import { SyncSection } from './SyncSection'
 
 /** App-Einstellungen: Darstellung (B10, B11), Sicherheit (T3), Sicherungen (T7), Datenexport (T8). */
 export function SettingsView() {
@@ -19,6 +20,7 @@ export function SettingsView() {
   return (
     <div className="settings-view">
       <h1>Einstellungen</h1>
+      <SyncSection />
       <section className="card">
         <h3>Darstellung</h3>
         <label>
@@ -40,7 +42,7 @@ export function SettingsView() {
       <section className="card">
         <h3>Deine Daten</h3>
         <p className="hint">
-          Alle Daten bleiben verschlüsselt auf diesem Gerät. Es gibt kein Konto, keine Werbung und keine Tracker.
+          Alle Daten bleiben verschlüsselt auf diesem Gerät. Beim Abgleich verlässt nur eine verschlüsselte Datei das Gerät. Es gibt kein Konto, keine Werbung und keine Tracker.
         </p>
       </section>
     </div>

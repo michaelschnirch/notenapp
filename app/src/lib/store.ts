@@ -45,6 +45,8 @@ interface State {
   clear: () => void
   undo: () => void
   replaceAll: (data: AppData) => void
+  /** Daten aus dem Abgleich übernehmen (ohne Rückgängig-Hinweis) */
+  replaceFromSync: (data: AppData) => void
 
   addCourse: (c: Pick<Course, 'name' | 'subject' | 'schoolYear' | 'term'> & Partial<Course>, students?: ParsedName[]) => string
   updateCourse: (id: string, patch: Partial<Course>) => void
@@ -107,6 +109,10 @@ export const useStore = create<State>((set, get) => {
       if (!u) return
       set({ data: u, undoData: null, undoLabel: null })
       scheduleSave(u)
+    },
+    replaceFromSync: (data) => {
+      change(null, (d) => Object.assign(d, structuredClone(data)))
+      set({ undoData: null, undoLabel: null })
     },
     replaceAll: (data) => change('Daten ersetzt', (d) => Object.assign(d, structuredClone(data))),
 

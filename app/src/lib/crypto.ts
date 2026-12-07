@@ -89,3 +89,17 @@ export async function unseal<T>(key: CryptoKey, s: Sealed): Promise<T> {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(s.iv) }, key, fromB64(s.ct))
   return JSON.parse(dec.decode(pt)) as T
 }
+
+/** Schlüssel direkt aus einem Passwort (für die Sync-Datei, damit alle Geräte sie öffnen können). */
+export async function deriveDataKey(password: string, salt: string, iterations = PBKDF2_ITERATIONS): Promise<CryptoKey> {
+  const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey'])
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: fromB64(salt), iterations },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  )
+}
+
+export const newSalt = () => toB64(random(16))

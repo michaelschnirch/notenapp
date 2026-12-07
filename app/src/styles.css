@@ -958,3 +958,52 @@ button.big.primary {
   gap: 10px;
   margin: 14px 0;
 }
+
+/* Sync-Status (T6) */
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.sync-badge .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gut-fg);
+}
+.sync-badge.warn .dot {
+  background: var(--mittel-fg);
+}
+.sync-badge.err .dot {
+  background: var(--schwach-fg);
+}
+.mobile-sync {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 12px 0;
+}
+.mobile-sync:empty {
+  display: none;
+}
+.conflicts {
+  list-style: none;
+  padding: 0;
+}
+.conflict {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.conflict-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.conflict-choices .on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}

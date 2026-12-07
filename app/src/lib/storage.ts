@@ -133,3 +133,19 @@ export async function openBackupFile(file: BackupFile, pin: string): Promise<App
     return null
   }
 }
+
+/** Beliebige Werte verschlüsselt ablegen (z. B. Sync-Zugangsdaten). */
+export async function putSecret(name: string, value: unknown): Promise<void> {
+  if (!key) throw new Error('gesperrt')
+  await set(`secret-${name}`, await seal(key, value))
+}
+
+export async function getSecret<T>(name: string): Promise<T | null> {
+  if (!key) return null
+  const s = (await get(`secret-${name}`)) as Sealed | undefined
+  return s ? unseal<T>(key, s) : null
+}
+
+export async function deleteSecret(name: string): Promise<void> {
+  await del(`secret-${name}`)
+}
