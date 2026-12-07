@@ -802,8 +802,7 @@ ul.notes li {
 .quick {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: auto;
+  gap: 10px;
 }
 .quick h2 {
   font-size: 1.6rem;
@@ -1006,4 +1005,237 @@ button.big.primary {
 .conflict-choices .on {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* --- Feinschliff --- */
+.app-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #3a6fa3, #244a70);
+  display: grid;
+  place-items: center;
+}
+.app-mark span {
+  background: #fff;
+  color: #2f5d8a;
+  font-weight: 800;
+  font-size: 1rem;
+  border-radius: 8px;
+  padding: 4px 6px;
+  letter-spacing: -0.03em;
+}
+.warn-msg {
+  color: var(--mittel-fg);
+  margin: -6px 0 0;
+  font-size: 0.88rem;
+}
+.save-error {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: var(--schwach-bg);
+  color: var(--schwach-fg);
+  padding: 10px 16px;
+  text-align: center;
+  font-weight: 600;
+}
+.error-detail {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  margin: 0;
+}
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+th.col-sel {
+  box-shadow: inset 0 -3px 0 var(--accent);
+}
+.add-col {
+  min-width: 44px;
+  width: 44px;
+  background: var(--surface);
+}
+.grades thead th.add-col {
+  padding: 0;
+  background: var(--surface-2);
+}
+.add-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  font-size: 1.3rem;
+  color: var(--accent);
+  border-radius: 0;
+}
+.add-btn:hover {
+  background: var(--accent-soft);
+}
+.grades tbody tr:hover td.cell:not(.lvl-gut):not(.lvl-mittel):not(.lvl-schwach) {
+  background: var(--surface-2);
+}
+.pill {
+  display: inline-block;
+  min-width: 34px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 650;
+  text-align: center;
+  background: var(--surface-2);
+}
+table.mini th {
+  text-align: left;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 560;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+table.mini th.num {
+  text-align: center;
+}
+table.grades-of td.num {
+  text-align: center;
+  width: 70px;
+}
+.today {
+  padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 140px;
+}
+.today-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.today-head h2 {
+  font-size: 1.4rem;
+}
+.today-date {
+  font-size: 0.82rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.today-empty {
+  margin-top: auto;
+  padding-top: 12px;
+}
+.today-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  overflow: auto;
+}
+.today-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+}
+.stile:active,
+.pad-btn:active,
+button.big:active {
+  transform: scale(0.97);
+}
+.stile,
+.pad-btn,
+button.big {
+  transition: transform 0.08s ease;
+}
+button.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 760px) {
+  /* Dialoge als Blatt von unten, gut mit einer Hand erreichbar */
+  .overlay {
+    place-items: end stretch;
+    padding: 0;
+  }
+  .dialog,
+  .dialog.wide {
+    width: 100%;
+    border-radius: 16px 16px 0 0;
+    max-height: 92vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .dialog footer {
+    flex-wrap: wrap;
+  }
+  .course-head h1 {
+    font-size: 1.2rem;
+  }
+  .course-head .hint {
+    display: none;
+  }
+  .toolbar {
+    flex-wrap: wrap;
+  }
+  .add-col {
+    display: none;
+  }
+}
+@media print {
+  .sidebar,
+  .toolbar,
+  .cellbar,
+  .tabbar,
+  .toast,
+  .add-col {
+    display: none !important;
+  }
+  .app.desktop {
+    display: block;
+  }
+}
+.pill.lvl-gut {
+  background: var(--gut-bg);
+}
+.pill.lvl-mittel {
+  background: var(--mittel-bg);
+}
+.pill.lvl-schwach {
+  background: var(--schwach-bg);
+}
+@media (max-width: 760px) {
+  /* Hinweis oben, damit er keine Knöpfe verdeckt */
+  .mobile .toast,
+  .toast {
+    top: calc(env(safe-area-inset-top) + 10px);
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    transform: none;
+    justify-content: space-between;
+  }
+  .dialog footer .spacer {
+    display: none;
+  }
+  .dialog footer button {
+    flex: 1 1 auto;
+  }
+  .dialog footer .danger-link {
+    order: 10;
+    flex-basis: 100%;
+    text-align: center;
+    padding: 10px 0 0;
+  }
 }

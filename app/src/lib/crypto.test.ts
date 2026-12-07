@@ -32,4 +32,16 @@ describe('Import', () => {
     expect(d?.courses[0].studentNotes).toEqual({})
     expect(d?.settings.colorCoding).toBe(true)
   })
+  it('wirft ungültige Noten und Felder heraus', () => {
+    const d = normalizeData({
+      version: 1,
+      courses: [{ id: 'x', students: [{ id: 'a', lastName: 'A' }, null], assessments: [], system: 'quatsch',
+        grades: { k: { a: { points: 99 }, b: { points: 7 } } }, overrides: { a: { points: -1 } } }],
+    })!
+    expect(d.courses[0].students).toEqual([{ id: 'a', lastName: 'A', firstName: '' }])
+    expect(d.courses[0].system).toBe('punkte')
+    expect(d.courses[0].grades.k).toEqual({ b: { points: 7 } })
+    expect(d.courses[0].overrides).toEqual({})
+    expect(d.courses[0].gradingKey).toHaveLength(16)
+  })
 })

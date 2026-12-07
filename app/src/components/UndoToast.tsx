@@ -10,9 +10,9 @@ export function UndoToast() {
   useEffect(() => {
     if (!data) return setVisible(false)
     setVisible(true)
-    const t = setTimeout(() => setVisible(false), 6000)
+    const t = setTimeout(() => setVisible(false), /lösch|entfernt|ersetzt|wiederhergestellt/i.test(label ?? '') ? 12000 : 6000)
     return () => clearTimeout(t)
-  }, [data])
+  }, [data, label])
   if (!visible || !label) return null
   return (
     <div className="toast" role="status">

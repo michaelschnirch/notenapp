@@ -14,6 +14,10 @@ export function SyncBadge({ onClick }: { onClick?: () => void }) {
   let text: string
   let cls = 'ok'
   if (s.status === 'laeuft') text = 'Gleiche ab …'
+  else if (s.status === 'offline') {
+    text = s.pending ? `Offline · ${s.pending} warten` : 'Offline'
+    cls = 'warn'
+  }
   else if (s.status === 'fehler') {
     text = s.pending ? `Nicht synchron · ${s.pending} ausstehend` : 'Abgleich gestört'
     cls = 'err'

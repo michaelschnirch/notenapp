@@ -49,11 +49,9 @@ export function NowView({ onOpenTable }: { onOpenTable: () => void }) {
       </div>
 
       {mode === 'start' && (
+        <>
+          <TodayCard course={course} oralId={todayOral?.id} />
         <div className="quick">
-          <h2>{course.name}</h2>
-          <p className="hint">
-            {course.subject} · {course.students.length} Schüler
-          </p>
           <button className="big primary" onClick={() => setMode('oral')}>
             <span className="big-ico">🗣️</span> Mündliche Note
           </button>
@@ -64,6 +62,7 @@ export function NowView({ onOpenTable }: { onOpenTable: () => void }) {
             <span className="big-ico">▦</span> Notentabelle
           </button>
         </div>
+        </>
       )}
 
       {mode !== 'start' && (
@@ -142,5 +141,53 @@ function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Stu
         )
       })}
     </div>
+  )
+}
+
+/** Überblick „Heute“: was in diesem Kurs heute schon erfasst wurde. */
+function TodayCard({ course, oralId }: { course: Course; oralId?: string }) {
+  const today = todayIso()
+  const oral = oralId
+    ? course.students.flatMap((s) => {
+        const p = course.grades[oralId]?.[s.id]?.points
+        return p == null ? [] : [{ s, p }]
+      })
+    : []
+  const notes = course.students.flatMap((s) => (course.studentNotes[s.id] ?? []).filter((n) => n.date === today).map((n) => ({ s, n })))
+  return (
+    <section className="today card">
+      <div className="today-head">
+        <div>
+          <h2>{course.name}</h2>
+          <p className="hint">
+            {course.subject ? `${course.subject} · ` : ''}
+            {course.students.length} Schüler · {course.assessments.length} Leistungen
+          </p>
+        </div>
+        <span className="today-date">{new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+      </div>
+      {oral.length === 0 && notes.length === 0 ? (
+        <p className="hint today-empty">Heute noch nichts erfasst.</p>
+      ) : (
+        <ul className="today-list">
+          {oral.map(({ s, p }) => (
+            <li key={'o' + s.id}>
+              <span>
+                {s.firstName} {s.lastName}
+              </span>
+              <span className={`pill lvl-${gradeLevel(p)}`}>{formatGrade(p, course.system)}</span>
+            </li>
+          ))}
+          {notes.map(({ s, n }) => (
+            <li key={'n' + n.id}>
+              <span>
+                {s.firstName}: <span className="hint">{n.text}</span>
+              </span>
+              <span aria-hidden="true">📝</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

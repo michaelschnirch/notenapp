@@ -38,7 +38,7 @@ interface RemotePayload {
   courseOrder: string[]
 }
 
-export type SyncStatus = 'aus' | 'bereit' | 'laeuft' | 'fehler'
+export type SyncStatus = 'aus' | 'bereit' | 'laeuft' | 'fehler' | 'offline'
 
 interface SyncState {
   configured: boolean
@@ -148,6 +148,11 @@ export function syncNow(): Promise<void> {
 
 async function runSync() {
   const c = config!
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    useSync.setState({ status: 'offline', error: null })
+    refreshPending()
+    return
+  }
   useSync.setState({ status: 'laeuft', error: null })
   try {
     for (let attempt = 0; attempt < 3; attempt++) {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { categoryAverage, finalGrade, totalAverage } from '../lib/calc'
-import { formatAverage, formatGrade } from '../lib/grading'
+import { formatAverage, formatGrade, gradeLevel } from '../lib/grading'
 import type { Course } from '../lib/model'
 import { useStore } from '../lib/store'
 
@@ -12,6 +12,7 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
   const updateStudent = useStore((st) => st.updateStudent)
   const removeStudent = useStore((st) => st.removeStudent)
   const fg = finalGrade(course, id)
+  const colorCoding = useStore((st) => st.data.settings.colorCoding)
   const [lastName, setLastName] = useState(s?.lastName ?? '')
   const [firstName, setFirstName] = useState(s?.firstName ?? '')
   const [ovOn, setOvOn] = useState(fg.overridden)
@@ -65,6 +66,35 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
           <input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
         </label>
       </div>
+
+      {course.assessments.length > 0 && (
+        <table className="mini grades-of">
+          <thead>
+            <tr>
+              <th>Leistung</th>
+              <th className="num">Note</th>
+              <th>Notiz</th>
+            </tr>
+          </thead>
+          <tbody>
+            {course.assessments.map((a) => {
+              const g = course.grades[a.id]?.[id]
+              const lvl = colorCoding ? gradeLevel(g?.points) : null
+              return (
+                <tr key={a.id}>
+                  <td>
+                    {a.title} <span className="hint">{a.date.split('-').reverse().join('.')}</span>
+                  </td>
+                  <td className="num">
+                    <span className={`pill ${lvl ? 'lvl-' + lvl : ''}`}>{g?.points == null ? '–' : formatGrade(g.points, sys)}</span>
+                  </td>
+                  <td className="hint">{g?.note ?? ''}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
 
       <table className="mini">
         <tbody>

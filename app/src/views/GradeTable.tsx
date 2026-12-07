@@ -8,6 +8,7 @@ interface Props {
   course: Course
   onEditAssessment: (id: string) => void
   onOpenStudent: (id: string) => void
+  onNewAssessment: () => void
 }
 
 const TYPE_SHORT: Record<string, string> = {
@@ -27,7 +28,7 @@ function focusCell(r: number, c: number) {
 }
 
 /** Notentabelle wie in Excel (B1, B2): Schüler als Zeilen, Leistungen als Spalten, Durchschnitte rechts. */
-export function GradeTable({ course, onEditAssessment, onOpenStudent }: Props) {
+export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAssessment }: Props) {
   const colorCoding = useStore((s) => s.data.settings.colorCoding)
   const moveAssessment = useStore((s) => s.moveAssessment)
   const setGradeNote = useStore((s) => s.setGradeNote)
@@ -56,7 +57,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent }: Props) {
                 return (
                   <th
                     key={a.id}
-                    className={`acol ${dragOver === i ? 'drop' : ''}`}
+                    className={`acol ${dragOver === i ? 'drop' : ''} ${sel?.a === a.id ? 'col-sel' : ''}`}
                     draggable
                     onDragStart={() => setDragFrom(i)}
                     onDragOver={(e) => {
@@ -80,6 +81,11 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent }: Props) {
                   </th>
                 )
               })}
+              <th className="add-col">
+                <button className="add-btn" onClick={onNewAssessment} title="Neue Leistung" aria-label="Neue Leistung">
+                  +
+                </button>
+              </th>
               {course.categories.map((c) => (
                 <th key={c.id} className="sum">
                   Ø {c.name}
@@ -113,6 +119,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent }: Props) {
                       onFocus={() => setSel({ a: a.id, s: s.id })}
                     />
                   ))}
+                  <td className="add-col" />
                   {course.categories.map((c) => (
                     <td key={c.id} className="sum num">
                       {formatAverage(categoryAverage(course, s.id, c.id), sys)}
@@ -214,7 +221,8 @@ function GradeCell({ course, a, s, r, c, colorCoding, onFocus }: CellProps) {
       <input
         data-r={r}
         data-c={c}
-        inputMode="numeric"
+        inputMode={course.system === 'punkte' ? 'numeric' : 'text'}
+        autoComplete="off"
         aria-label={`${s.lastName}, ${s.firstName}: ${a.title}`}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}

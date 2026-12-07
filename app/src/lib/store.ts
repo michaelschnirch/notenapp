@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_KEY } from './grading'
+import { DEFAULT_KEY, pointsToNote } from './grading'
 import { sortStudents } from './calc'
 import type { ParsedName } from './importStudents'
 import {
@@ -36,6 +36,8 @@ export const todayIso = () => {
 interface State {
   data: AppData
   loaded: boolean
+  /** Fehler beim Speichern auf dem Gerät (z. B. Speicher voll) */
+  saveError: string | null
   /** Zustand vor der letzten Änderung, für "Rückgängig" (B8) */
   undoData: AppData | null
   undoLabel: string | null
@@ -94,6 +96,7 @@ export const useStore = create<State>((set, get) => {
   return {
     data: emptyData(),
     loaded: false,
+    saveError: null,
     undoData: null,
     undoLabel: null,
 
@@ -205,13 +208,17 @@ export const useStore = create<State>((set, get) => {
         }),
       ),
 
-    setGrade: (courseId, assessmentId, studentId, points, label = 'Note geändert') =>
+    setGrade: (courseId, assessmentId, studentId, points, label = 'Note geändert') => {
+      // Unveränderte Werte nicht speichern (sonst würde „Rückgängig“ nichts zurücknehmen)
+      const cur = get().data.courses.find((c) => c.id === courseId)?.grades[assessmentId]?.[studentId]?.points ?? null
+      if (cur === points) return
       change(label, (d) =>
         touch(d, courseId, (c) => {
           const col = (c.grades[assessmentId] ??= {})
           col[studentId] = { ...col[studentId], points, updatedAt: Date.now() }
         }),
-      ),
+      )
+    },
     setGradeNote: (courseId, assessmentId, studentId, note) =>
       change(null, (d) =>
         touch(d, courseId, (c) => {
@@ -239,7 +246,9 @@ export const useStore = create<State>((set, get) => {
       const date = todayIso()
       let a = c.assessments.find((x) => x.type === 'Mündlich' && x.date === date)
       const oralCat = c.categories.find((x) => /münd/i.test(x.name)) ?? c.categories[c.categories.length - 1]
-      change('Mündliche Note', (d) =>
+      const st = c.students.find((x) => x.id === studentId)
+      const shown = c.system === 'noten' ? pointsToNote(points) : `${points} P.`
+      change(`${st?.firstName ?? 'Note'}: ${shown} gespeichert`, (d) =>
         touch(d, courseId, (cc) => {
           let id = a?.id
           if (!id) {
@@ -269,5 +278,22 @@ export async function flushSave() {
   clearTimeout(saveTimer)
   const d = pending
   pending = null
-  if (d) await saveData(d)
+  if (!d) return
+  try {
+    await saveData(d)
+    if (useStore.getState().saveError) useStore.setState({ saveError: null })
+  } catch {
+    // Nicht verlieren: beim nächsten Mal erneut versuchen und deutlich warnen
+    pending = pending ?? d
+    useStore.setState({ saveError: 'Speichern auf diesem Gerät fehlgeschlagen. Bitte die App nicht schließen und eine Sicherungsdatei speichern.' })
+    saveTimer = setTimeout(() => void flushSave(), 5000)
+  }
+}
+
+// Beim Schließen oder Wechseln der App ausstehende Änderungen sofort speichern
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => void flushSave())
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) void flushSave()
+  })
 }

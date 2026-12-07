@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { UndoToast } from './components/UndoToast'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { createDemoCourse } from './lib/demo'
 import { useStore } from './lib/store'
 import { AssessmentDialog } from './views/AssessmentDialog'
@@ -29,9 +30,12 @@ type Tab = 'jetzt' | 'kurse' | 'einstellungen'
 
 export default function App() {
   return (
-    <LockGate>
-      <Main />
-    </LockGate>
+    <ErrorBoundary>
+      <LockGate>
+        <Main />
+        <SaveErrorBanner />
+      </LockGate>
+    </ErrorBoundary>
   )
 }
 
@@ -211,19 +215,33 @@ function CourseView({ courseId }: { courseId: string; onNewCourse: () => void })
       </header>
       {course.assessments.length === 0 && course.students.length > 0 && (
         <div className="empty">
-          Noch keine Leistungen. Lege mit <strong>„+ Leistung“</strong> eine Klausur oder eine mündliche Note an.
+          <strong>Noch keine Leistungen.</strong> Lege eine Klausur, einen Test oder eine mündliche Note an.{' '}
+          <button className="primary small" onClick={() => setDialog({ kind: 'assessment', id: null })}>
+            + Erste Leistung
+          </button>
         </div>
       )}
       <GradeTable
         course={course}
         onEditAssessment={(id) => setDialog({ kind: 'assessment', id })}
         onOpenStudent={(id) => setDialog({ kind: 'student', id })}
+        onNewAssessment={() => setDialog({ kind: 'assessment', id: null })}
       />
       {dialog?.kind === 'assessment' && <AssessmentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'student' && <StudentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'settings' && <CourseSettings course={course} onClose={close} />}
       {dialog?.kind === 'export' && <ExportDialog course={course} onClose={close} />}
       {dialog?.kind === 'students' && <AddStudentsDialog course={course} onClose={close} />}
+    </div>
+  )
+}
+
+function SaveErrorBanner() {
+  const err = useStore((s) => s.saveError)
+  if (!err) return null
+  return (
+    <div className="save-error" role="alert">
+      {err}
     </div>
   )
 }
