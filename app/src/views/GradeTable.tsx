@@ -9,6 +9,7 @@ interface Props {
   onEditAssessment: (id: string) => void
   onOpenStudent: (id: string) => void
   onNewAssessment: () => void
+  onEditCategories: () => void
 }
 
 const TYPE_SHORT: Record<string, string> = {
@@ -28,7 +29,7 @@ function focusCell(r: number, c: number) {
 }
 
 /** Notentabelle wie in Excel (B1, B2): Schüler als Zeilen, Leistungen als Spalten, Durchschnitte rechts. */
-export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAssessment }: Props) {
+export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAssessment, onEditCategories }: Props) {
   const colorCoding = useStore((s) => s.data.settings.colorCoding)
   const moveAssessment = useStore((s) => s.moveAssessment)
   const setGradeNote = useStore((s) => s.setGradeNote)
@@ -87,9 +88,11 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                 </button>
               </th>
               {course.categories.map((c) => (
-                <th key={c.id} className="sum">
-                  Ø {c.name}
-                  <span className="th-meta">{c.weight} %</span>
+                <th key={c.id} className="sum cat-th">
+                  <button className="th-btn" onClick={onEditCategories} title="Kategorien und Gewichtung ändern">
+                    <span className="th-title">Ø {c.name}</span>
+                    <span className="th-meta">{c.weight} %</span>
+                  </button>
                 </th>
               ))}
               <th className="sum">Ø Gesamt</th>

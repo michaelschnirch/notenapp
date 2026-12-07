@@ -10,6 +10,7 @@ import { NewCourseForm } from './views/NewCourse'
 import { NowView } from './views/NowView'
 import { LockGate } from './views/Lock'
 import { ExportDialog } from './views/ExportDialog'
+import { CategoryDialog } from './views/CategoryDialog'
 import { SyncBadge, SyncSection } from './views/SyncSection'
 import { SettingsView } from './views/SettingsView'
 import { StudentDialog } from './views/StudentDialog'
@@ -184,7 +185,7 @@ function Main() {
 function CourseView({ courseId }: { courseId: string; onNewCourse: () => void }) {
   const course = useStore((s) => s.data.courses.find((c) => c.id === courseId))
   const [dialog, setDialog] = useState<
-    { kind: 'assessment'; id: string | null } | { kind: 'student'; id: string } | { kind: 'settings' } | { kind: 'students' } | { kind: 'export' } | null
+    { kind: 'assessment'; id: string | null } | { kind: 'student'; id: string } | { kind: 'settings' } | { kind: 'students' } | { kind: 'export' } | { kind: 'categories'; addNew: boolean } | null
   >(null)
   if (!course) return null
   const close = () => setDialog(null)
@@ -195,12 +196,17 @@ function CourseView({ courseId }: { courseId: string; onNewCourse: () => void })
           <h1>{course.name}</h1>
           <p className="hint">
             {course.subject} · {course.schoolYear} · {course.term}. Halbjahr · {course.students.length} Schüler ·{' '}
-            {course.categories.map((c) => `${c.name} ${c.weight} %`).join(', ')}
+            <button className="link" onClick={() => setDialog({ kind: 'categories', addNew: false })} title="Kategorien und Gewichtung ändern">
+              {course.categories.map((c) => `${c.name} ${c.weight} %`).join(' · ')}
+            </button>
           </p>
         </div>
         <div className="toolbar">
           <button className="primary" onClick={() => setDialog({ kind: 'assessment', id: null })}>
             + Leistung
+          </button>
+          <button className="secondary" onClick={() => setDialog({ kind: 'categories', addNew: true })}>
+            + Kategorie
           </button>
           <button className="secondary" onClick={() => setDialog({ kind: 'students' })}>
             + Schüler
@@ -226,10 +232,12 @@ function CourseView({ courseId }: { courseId: string; onNewCourse: () => void })
         onEditAssessment={(id) => setDialog({ kind: 'assessment', id })}
         onOpenStudent={(id) => setDialog({ kind: 'student', id })}
         onNewAssessment={() => setDialog({ kind: 'assessment', id: null })}
+        onEditCategories={() => setDialog({ kind: 'categories', addNew: false })}
       />
       {dialog?.kind === 'assessment' && <AssessmentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'student' && <StudentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'settings' && <CourseSettings course={course} onClose={close} />}
+      {dialog?.kind === 'categories' && <CategoryDialog course={course} addNew={dialog.addNew} onClose={close} />}
       {dialog?.kind === 'export' && <ExportDialog course={course} onClose={close} />}
       {dialog?.kind === 'students' && <AddStudentsDialog course={course} onClose={close} />}
     </div>

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { parseStudentList } from '../lib/importStudents'
 import { currentSchoolYear, useStore } from '../lib/store'
-import type { GradingSystem } from '../lib/model'
+import { newId, type Category, type GradingSystem } from '../lib/model'
+import { CategoryEditor } from '../components/CategoryEditor'
 
 /**
  * Einen Kurs in einem Schritt anlegen (F1, F2, B14):
@@ -16,12 +17,16 @@ export function NewCourseForm({ onDone, onCancel }: { onDone: (id: string) => vo
   const [term, setTerm] = useState<1 | 2>(now.term)
   const [system, setSystem] = useState<GradingSystem>('punkte')
   const [list, setList] = useState('')
+  const [cats, setCats] = useState<Category[]>(() => [
+    { id: newId(), name: 'Schriftlich', weight: 50 },
+    { id: newId(), name: 'Mündlich', weight: 50 },
+  ])
   const parsed = useMemo(() => parseStudentList(list), [list])
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
-    onDone(addCourse({ name: name.trim(), subject: subject.trim(), schoolYear, term, system }, parsed))
+    onDone(addCourse({ name: name.trim(), subject: subject.trim(), schoolYear, term, system, categories: cats.filter((c) => c.name.trim()) }, parsed))
   }
 
   return (
@@ -53,6 +58,10 @@ export function NewCourseForm({ onDone, onCancel }: { onDone: (id: string) => vo
             <option value="noten">Noten 1–6 mit + und −</option>
           </select>
         </label>
+      </div>
+      <div className="newcourse-cats">
+        <div className="label-like">Kategorien und Gewichtung</div>
+        <CategoryEditor cats={cats} onChange={setCats} />
       </div>
       <label>
         Schülerliste <span className="hint">aus Excel kopieren und hier einfügen (Strg+V). Eine Zeile pro Schüler.</span>

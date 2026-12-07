@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Dialog } from '../components/Dialog'
+import { CategoryEditor } from '../components/CategoryEditor'
 import { DEFAULT_KEY, formatGrade } from '../lib/grading'
 import { parseStudentList } from '../lib/importStudents'
-import { newId, type Category, type Course, type GradingSystem, type Rounding } from '../lib/model'
+import { type Category, type Course, type GradingSystem, type Rounding } from '../lib/model'
 import { useStore } from '../lib/store'
 
 /** Kurs-Einstellungen: Stammdaten, Gewichtung (F7), Rundung (F10), Notenschlüssel (F5). */
@@ -19,7 +20,6 @@ export function CourseSettings({ course, onClose }: { course: Course; onClose: (
   const [cats, setCats] = useState<Category[]>(course.categories)
   const [key, setKey] = useState<number[]>(course.gradingKey)
   const [showKey, setShowKey] = useState(false)
-  const sum = cats.reduce((a, c) => a + (Number(c.weight) || 0), 0)
 
   const save = () => {
     updateCourse(course.id, { name, subject, schoolYear, term, system, rounding, gradingKey: key })
@@ -91,37 +91,9 @@ export function CourseSettings({ course, onClose }: { course: Course; onClose: (
       </div>
 
       <section>
-        <h3>Gewichtung</h3>
-        <p className="hint">Wie viel Prozent jeder Bereich zur Gesamtnote beiträgt. Innerhalb eines Bereichs zählt der Faktor der Leistung.</p>
-        {cats.map((c, i) => (
-          <div className="cat-row" key={c.id}>
-            <input
-              aria-label="Bereich"
-              value={c.name}
-              onChange={(e) => setCats(cats.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-            />
-            <input
-              aria-label="Prozent"
-              type="number"
-              min={0}
-              max={100}
-              value={c.weight}
-              onChange={(e) => setCats(cats.map((x, j) => (j === i ? { ...x, weight: Number(e.target.value) } : x)))}
-            />
-            <span>%</span>
-            {cats.length > 1 && (
-              <button className="icon" aria-label="Bereich entfernen" onClick={() => setCats(cats.filter((_, j) => j !== i))}>
-                ✕
-              </button>
-            )}
-          </div>
-        ))}
-        <div className="cat-foot">
-          <button className="secondary small" onClick={() => setCats([...cats, { id: newId(), name: 'Neuer Bereich', weight: 0 }])}>
-            + Bereich
-          </button>
-          <span className={sum === 100 ? 'ok' : 'warn'}>Summe: {sum} %{sum !== 100 && ' (wird anteilig umgerechnet)'}</span>
-        </div>
+        <h3>Kategorien und Gewichtung</h3>
+        <p className="hint">Wie viel Prozent jede Kategorie zur Gesamtnote beiträgt. Innerhalb einer Kategorie zählt der Faktor der Leistung.</p>
+        <CategoryEditor cats={cats} onChange={setCats} />
       </section>
 
       <section>

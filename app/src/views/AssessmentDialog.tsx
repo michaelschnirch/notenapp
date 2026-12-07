@@ -3,7 +3,7 @@ import { Dialog } from '../components/Dialog'
 import { assessmentStats } from '../lib/calc'
 import { exportSpiegelPdf } from '../lib/export'
 import { formatAverage, formatGrade } from '../lib/grading'
-import { ASSESSMENT_TYPES, type AssessmentType, type Course } from '../lib/model'
+import { ASSESSMENT_TYPES, newId, type AssessmentType, type Course } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
 
 const DEFAULT_FACTOR: Record<AssessmentType, number> = {
@@ -31,6 +31,9 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
   const [categoryId, setCategoryId] = useState(existing?.categoryId ?? guessCat('Klausur')?.id ?? '')
   const [date, setDate] = useState(existing?.date ?? todayIso())
   const [factor, setFactor] = useState(existing?.factor ?? 2)
+  const setCategories = useStore((s) => s.setCategories)
+  const [newCat, setNewCat] = useState<string | null>(null)
+  const [newCatWeight, setNewCatWeight] = useState(20)
 
   const changeType = (t: AssessmentType) => {
     setType(t)
@@ -101,13 +104,47 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
         </label>
         <label>
           Zählt zu
-          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+          <select
+            value={categoryId}
+            onChange={(e) => {
+              if (e.target.value === '__neu') setNewCat('')
+              else setCategoryId(e.target.value)
+            }}
+          >
             {course.categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} ({c.weight} %)
               </option>
             ))}
+            <option value="__neu">+ Neue Kategorie …</option>
           </select>
+          {newCat !== null && (
+            <span className="inline-new">
+              <input autoFocus placeholder="Name, z. B. Referate" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+              <input
+                type="number"
+                min={0}
+                max={100}
+                aria-label="Gewicht in Prozent"
+                value={newCatWeight}
+                onChange={(e) => setNewCatWeight(Number(e.target.value))}
+              />
+              %
+              <button
+                type="button"
+                className="primary small"
+                disabled={!newCat.trim()}
+                onClick={() => {
+                  const id = newId()
+                  setCategories(course.id, [...course.categories, { id, name: newCat.trim(), weight: Math.max(0, newCatWeight) }])
+                  setCategoryId(id)
+                  setNewCat(null)
+                }}
+              >
+                Anlegen
+              </button>
+            </span>
+          )}
         </label>
         <label>
           Gewicht (Faktor)

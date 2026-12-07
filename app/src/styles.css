@@ -1239,3 +1239,49 @@ button.primary:hover:not(:disabled) {
     padding: 10px 0 0;
   }
 }
+.cat-row {
+  grid-template-columns: 1fr 76px 74px 32px;
+}
+.pct small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.small-chip {
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+.inline-new {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--text);
+}
+.inline-new input[type='number'] {
+  width: 70px;
+}
+.newcourse-cats {
+  margin: 12px 0;
+}
+.label-like {
+  font-size: 0.87rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+th.cat-th {
+  padding: 0 !important;
+}
+.course-head .link {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dashed var(--accent);
+  font-size: inherit;
+  border-radius: 0;
+}
