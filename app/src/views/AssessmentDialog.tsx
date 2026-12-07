@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { Dialog } from '../components/Dialog'
+import { assessmentStats } from '../lib/calc'
+import { formatAverage, formatGrade } from '../lib/grading'
+import { ASSESSMENT_TYPES, type AssessmentType, type Course } from '../lib/model'
+import { todayIso, useStore } from '../lib/store'
+
+const DEFAULT_FACTOR: Record<AssessmentType, number> = {
+  Klausur: 2,
+  'GFS/Referat': 1,
+  Mündlich: 1,
+  Test: 1,
+  Sonstiges: 1,
+}
+
+/** Leistung anlegen oder bearbeiten (F6, F7) mit Notenspiegel (F12). */
+export function AssessmentDialog({ course, id, onClose }: { course: Course; id: string | null; onClose: () => void }) {
+  const add = useStore((s) => s.addAssessment)
+  const update = useStore((s) => s.updateAssessment)
+  const remove = useStore((s) => s.removeAssessment)
+  const existing = id ? course.assessments.find((a) => a.id === id) : undefined
+
+  const guessCat = (t: AssessmentType) =>
+    (t === 'Klausur' || t === 'Test'
+      ? course.categories.find((c) => /schrift/i.test(c.name))
+      : course.categories.find((c) => /münd|sonst/i.test(c.name))) ?? course.categories[0]
+
+  const [type, setType] = useState<AssessmentType>(existing?.type ?? 'Klausur')
+  const [title, setTitle] = useState(existing?.title ?? '')
+  const [categoryId, setCategoryId] = useState(existing?.categoryId ?? guessCat('Klausur')?.id ?? '')
+  const [date, setDate] = useState(existing?.date ?? todayIso())
+  const [factor, setFactor] = useState(existing?.factor ?? 2)
+
+  const changeType = (t: AssessmentType) => {
+    setType(t)
+    if (!existing) {
+      setFactor(DEFAULT_FACTOR[t])
+      setCategoryId(guessCat(t)?.id ?? '')
+    }
+  }
+
+  const save = () => {
+    const n = course.assessments.filter((a) => a.type === type).length + 1
+    const data = { title: title.trim() || `${type} ${n}`, type, categoryId, date, factor: Math.max(0, factor) }
+    if (existing) update(course.id, existing.id, data)
+    else add(course.id, data)
+    onClose()
+  }
+
+  const st = existing ? assessmentStats(course, existing.id) : null
+  const max = st ? Math.max(1, ...st.distribution) : 1
+
+  return (
+    <Dialog
+      title={existing ? 'Leistung bearbeiten' : 'Neue Leistung'}
+      onClose={onClose}
+      footer={
+        <>
+          {existing && (
+            <button
+              className="danger-link"
+              onClick={() => {
+                remove(course.id, existing.id)
+                onClose()
+              }}
+            >
+              Löschen
+            </button>
+          )}
+          <span className="spacer" />
+          <button className="secondary" onClick={onClose}>
+            Abbrechen
+          </button>
+          <button className="primary" onClick={save}>
+            Speichern
+          </button>
+        </>
+      }
+    >
+      <div className="seg" role="radiogroup" aria-label="Art">
+        {ASSESSMENT_TYPES.map((t) => (
+          <button key={t} role="radio" aria-checked={type === t} className={type === t ? 'on' : ''} onClick={() => changeType(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="grid2">
+        <label>
+          Titel
+          <input autoFocus placeholder={`${type} ${course.assessments.filter((a) => a.type === type).length + (existing ? 0 : 1)}`} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <label>
+          Datum
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+        <label>
+          Zählt zu
+          <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+            {course.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.weight} %)
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Gewicht (Faktor)
+          <input type="number" min={0} step={0.5} value={factor} onChange={(e) => setFactor(Number(e.target.value))} />
+        </label>
+      </div>
+
+      {st && (
+        <section className="spiegel">
+          <h3>Notenspiegel</h3>
+          <p>
+            Ø <strong>{formatAverage(st.average, course.system)}</strong> · {st.count} von {course.students.length} bewertet
+            {st.below5 > 0 && ` · ${st.below5} unter 5 Punkten`}
+          </p>
+          <div className="bars" aria-label="Notenspiegel">
+            {st.distribution.map((n, p) => (
+              <div key={p} className="bar-col" title={`${formatGrade(p, course.system)}: ${n}`}>
+                <span className="bar-n">{n || ''}</span>
+                <div className={`bar lvl-${p >= 10 ? 'gut' : p >= 5 ? 'mittel' : 'schwach'}`} style={{ height: `${(n / max) * 100}%` }} />
+                <span className="bar-l">{formatGrade(p, course.system)}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </Dialog>
+  )
+}

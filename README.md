@@ -1,13 +1,26 @@
 # notenapp
 
-Ein einfach zu bedienendes und gut zu verwaltendes Programm zur Notenverwaltung für Lehrkräfte.
+Ein einfach zu bedienendes und gut zu verwaltendes Programm zur Notenverwaltung für Lehrkräfte (Oberstufe, 15-Punkte-System), für Computer und Handy.
 
-## Ziel
+## Stand
 
-- Noten schnell und übersichtlich erfassen
-- Klassen, Fächer und Leistungen sauber verwalten
-- Durchschnitte und Zeugnisnoten nachvollziehbar berechnen
+Version 1 entsteht in kleinen Schritten (siehe `docs/ANFORDERUNGEN.md`, Abschnitt „Ausbaustufen“).
 
-## Status
+Fertig im ersten Schritt:
+- Kurse mit Schuljahr und Halbjahr, Schülerliste per Einfügen aus Excel (F1, F2)
+- 15-Punkte-System und Noten 1–6 mit Tendenz, Umrechnung, eigener Notenschlüssel (F4, F5)
+- Leistungsarten, Gewichtung in Prozent und per Faktor, Notiz zu jeder Note (F6, F7, F9)
+- Durchschnitte, wählbare Rundung, Zeugnisnote mit pädagogischer Überschreibung (F10, F11)
+- Notenspiegel pro Leistung (F12)
+- Notentabelle wie in Excel mit Tastatursteuerung und Spalten verschieben (B1, B2)
+- Handy-Startseite „Jetzt“ mit mündlicher Note in drei Tipps (B5–B7, F15)
+- Hell-/Dunkelmodus, abschaltbare Farbcodierung, Rückgängig statt Nachfragen (B8–B11)
 
-Das Projekt steht ganz am Anfang. Funktionen und Technik werden noch festgelegt.
+## Ausprobieren (Entwicklung)
+
+```bash
+cd app
+npm install
+npm run dev     # startet die App im Browser
+npm test        # Rechenlogik testen
+```

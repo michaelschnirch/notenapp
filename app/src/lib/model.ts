@@ -1,0 +1,94 @@
+// Datenmodell der Notenapp. Alle Noten werden intern als Punkte 0–15 gespeichert,
+// auch in Kursen mit Notensystem 1–6 (dort wird nur anders angezeigt und eingegeben).
+
+export type GradingSystem = 'punkte' | 'noten'
+
+/** Wie der Gesamtdurchschnitt auf eine Zeugnis-Punktzahl gerundet wird (F10). */
+export type Rounding = 'kaufmaennisch' | 'abrunden' | 'aufrunden'
+
+export const ASSESSMENT_TYPES = ['Klausur', 'GFS/Referat', 'Mündlich', 'Test', 'Sonstiges'] as const
+export type AssessmentType = (typeof ASSESSMENT_TYPES)[number]
+
+export interface Category {
+  id: string
+  name: string
+  /** Anteil an der Gesamtnote in Prozent (z. B. 50). */
+  weight: number
+}
+
+export interface Student {
+  id: string
+  lastName: string
+  firstName: string
+}
+
+export interface Assessment {
+  id: string
+  title: string
+  type: AssessmentType
+  categoryId: string
+  /** ISO-Datum JJJJ-MM-TT */
+  date: string
+  /** Faktor innerhalb der Kategorie (z. B. Klausur 2, Test 1). */
+  factor: number
+}
+
+export interface Grade {
+  points: number | null
+  note?: string
+  /** Zeitpunkt der letzten Änderung (ms), wichtig für den späteren Sync. */
+  updatedAt: number
+}
+
+export interface StudentNote {
+  id: string
+  date: string
+  text: string
+}
+
+export interface Override {
+  points: number
+  reason: string
+}
+
+/** Notenschlüssel: Mindestprozent für jede Punktzahl, Index = Punkte (0–15). */
+export type GradingKey = number[]
+
+export interface Course {
+  id: string
+  name: string
+  subject: string
+  schoolYear: string
+  term: 1 | 2
+  system: GradingSystem
+  rounding: Rounding
+  categories: Category[]
+  students: Student[]
+  assessments: Assessment[]
+  /** grades[assessmentId][studentId] */
+  grades: Record<string, Record<string, Grade>>
+  /** Pädagogisch überschriebene Zeugnisnoten (F11), je Schüler */
+  overrides: Record<string, Override>
+  /** Freie Notizen je Schüler (Schnellaktion "Notiz" am Handy) */
+  studentNotes: Record<string, StudentNote[]>
+  gradingKey: GradingKey
+  createdAt: number
+  updatedAt: number
+}
+
+export interface Settings {
+  colorCoding: boolean
+  theme: 'system' | 'hell' | 'dunkel'
+  lastCourseId?: string
+}
+
+export interface AppData {
+  version: 1
+  courses: Course[]
+  settings: Settings
+}
+
+export const newId = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : Math.random().toString(36).slice(2) + Date.now().toString(36)
