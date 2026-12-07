@@ -1,0 +1,6 @@
+node_modules
+dist
+*.log
+app/src-tauri/target
+app/src-tauri/gen/apple
+app/src-tauri/gen/android

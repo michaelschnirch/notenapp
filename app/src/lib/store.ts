@@ -1,0 +1,299 @@
+import { create } from 'zustand'
+import { DEFAULT_KEY, pointsToNote } from './grading'
+import { sortStudents } from './calc'
+import type { ParsedName } from './importStudents'
+import {
+  newId,
+  type AppData,
+  type Assessment,
+  type Category,
+  type Course,
+  type Override,
+  type Settings,
+} from './model'
+import { loadData, saveData } from './storage'
+import { normalizeData } from './files'
+
+export const emptyData = (): AppData => ({
+  version: 1,
+  courses: [],
+  settings: { colorCoding: true, theme: 'system' },
+})
+
+export function currentSchoolYear(d = new Date()): { schoolYear: string; term: 1 | 2 } {
+  const y = d.getFullYear()
+  const m = d.getMonth() + 1
+  const start = m >= 8 ? y : y - 1
+  const term: 1 | 2 = m >= 8 || m === 1 ? 1 : 2
+  return { schoolYear: `${start}/${String(start + 1).slice(2)}`, term }
+}
+
+export const todayIso = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+interface State {
+  data: AppData
+  loaded: boolean
+  /** Fehler beim Speichern auf dem Gerät (z. B. Speicher voll) */
+  saveError: string | null
+  /** Zustand vor der letzten Änderung, für "Rückgängig" (B8) */
+  undoData: AppData | null
+  undoLabel: string | null
+
+  load: () => Promise<void>
+  /** Beim Sperren alle Daten aus dem Arbeitsspeicher entfernen */
+  clear: () => void
+  undo: () => void
+  replaceAll: (data: AppData) => void
+  /** Daten aus dem Abgleich übernehmen (ohne Rückgängig-Hinweis) */
+  replaceFromSync: (data: AppData) => void
+
+  addCourse: (c: Pick<Course, 'name' | 'subject' | 'schoolYear' | 'term'> & Partial<Course>, students?: ParsedName[]) => string
+  updateCourse: (id: string, patch: Partial<Course>) => void
+  deleteCourse: (id: string) => void
+
+  addStudents: (courseId: string, names: ParsedName[]) => void
+  updateStudent: (courseId: string, studentId: string, patch: Partial<ParsedName>) => void
+  removeStudent: (courseId: string, studentId: string) => void
+
+  addAssessment: (courseId: string, a: Omit<Assessment, 'id'>) => string
+  updateAssessment: (courseId: string, id: string, patch: Partial<Assessment>) => void
+  removeAssessment: (courseId: string, id: string) => void
+  moveAssessment: (courseId: string, from: number, to: number) => void
+  setCategories: (courseId: string, categories: Category[]) => void
+
+  setGrade: (courseId: string, assessmentId: string, studentId: string, points: number | null, label?: string) => void
+  setGradeNote: (courseId: string, assessmentId: string, studentId: string, note: string) => void
+  setOverride: (courseId: string, studentId: string, o: Override | null) => void
+  addStudentNote: (courseId: string, studentId: string, text: string) => void
+
+  /** Mündliche Note im Unterricht (F15): landet in der Spalte "Mündlich" des heutigen Tages. */
+  quickOral: (courseId: string, studentId: string, points: number) => void
+
+  updateSettings: (patch: Partial<Settings>) => void
+}
+
+type Mut = (d: AppData) => void
+
+export const useStore = create<State>((set, get) => {
+  /** Ändert die Daten unveränderlich (Kopie) und merkt sich den alten Stand fürs Rückgängigmachen. */
+  const change = (label: string | null, fn: Mut) => {
+    const prev = get().data
+    const next = structuredClone(prev)
+    fn(next)
+    set({ data: next, ...(label ? { undoData: prev, undoLabel: label } : {}) })
+    scheduleSave(next)
+  }
+  const touch = (d: AppData, courseId: string, fn: (c: Course) => void) => {
+    const c = d.courses.find((x) => x.id === courseId)
+    if (!c) return
+    fn(c)
+    c.updatedAt = Date.now()
+  }
+
+  return {
+    data: emptyData(),
+    loaded: false,
+    saveError: null,
+    undoData: null,
+    undoLabel: null,
+
+    load: async () => {
+      const d = await loadData()
+      set({ data: (d && normalizeData(d)) ?? emptyData(), loaded: true, undoData: null, undoLabel: null })
+    },
+    clear: () => {
+      set({ data: emptyData(), loaded: false, undoData: null, undoLabel: null })
+    },
+    undo: () => {
+      const u = get().undoData
+      if (!u) return
+      set({ data: u, undoData: null, undoLabel: null })
+      scheduleSave(u)
+    },
+    replaceFromSync: (data) => {
+      change(null, (d) => Object.assign(d, structuredClone(data)))
+      set({ undoData: null, undoLabel: null })
+    },
+    replaceAll: (data) => change('Daten ersetzt', (d) => Object.assign(d, structuredClone(data))),
+
+    addCourse: (c, students = []) => {
+      const id = newId()
+      const now = Date.now()
+      change('Kurs angelegt', (d) => {
+        d.courses.push({
+          id,
+          system: 'punkte',
+          rounding: 'kaufmaennisch',
+          categories: [
+            { id: newId(), name: 'Schriftlich', weight: 50 },
+            { id: newId(), name: 'Mündlich', weight: 50 },
+          ],
+          students: sortStudents(students.map((s) => ({ id: newId(), ...s }))),
+          assessments: [],
+          grades: {},
+          overrides: {},
+          studentNotes: {},
+          gradingKey: [...DEFAULT_KEY],
+          createdAt: now,
+          updatedAt: now,
+          ...c,
+        })
+        d.settings.lastCourseId = id
+      })
+      return id
+    },
+    updateCourse: (id, patch) => change(null, (d) => touch(d, id, (c) => Object.assign(c, patch))),
+    deleteCourse: (id) =>
+      change('Kurs gelöscht', (d) => {
+        d.courses = d.courses.filter((c) => c.id !== id)
+        if (d.settings.lastCourseId === id) d.settings.lastCourseId = d.courses[0]?.id
+      }),
+
+    addStudents: (courseId, names) =>
+      change('Schüler hinzugefügt', (d) =>
+        touch(d, courseId, (c) => {
+          c.students = sortStudents([...c.students, ...names.map((n) => ({ id: newId(), ...n }))])
+        }),
+      ),
+    updateStudent: (courseId, studentId, patch) =>
+      change(null, (d) =>
+        touch(d, courseId, (c) => {
+          const s = c.students.find((x) => x.id === studentId)
+          if (s) Object.assign(s, patch)
+          c.students = sortStudents(c.students)
+        }),
+      ),
+    removeStudent: (courseId, studentId) =>
+      change('Schüler entfernt', (d) =>
+        touch(d, courseId, (c) => {
+          c.students = c.students.filter((s) => s.id !== studentId)
+        }),
+      ),
+
+    addAssessment: (courseId, a) => {
+      const id = newId()
+      change('Leistung angelegt', (d) => touch(d, courseId, (c) => c.assessments.push({ id, ...a })))
+      return id
+    },
+    updateAssessment: (courseId, id, patch) =>
+      change(null, (d) =>
+        touch(d, courseId, (c) => {
+          const a = c.assessments.find((x) => x.id === id)
+          if (a) Object.assign(a, patch)
+        }),
+      ),
+    removeAssessment: (courseId, id) =>
+      change('Leistung gelöscht', (d) =>
+        touch(d, courseId, (c) => {
+          c.assessments = c.assessments.filter((a) => a.id !== id)
+          delete c.grades[id]
+        }),
+      ),
+    moveAssessment: (courseId, from, to) =>
+      change(null, (d) =>
+        touch(d, courseId, (c) => {
+          const [a] = c.assessments.splice(from, 1)
+          c.assessments.splice(to, 0, a)
+        }),
+      ),
+    setCategories: (courseId, categories) =>
+      change('Gewichtung geändert', (d) =>
+        touch(d, courseId, (c) => {
+          c.categories = categories
+          const ids = new Set(categories.map((x) => x.id))
+          for (const a of c.assessments) if (!ids.has(a.categoryId)) a.categoryId = categories[0]?.id ?? ''
+        }),
+      ),
+
+    setGrade: (courseId, assessmentId, studentId, points, label = 'Note geändert') => {
+      // Unveränderte Werte nicht speichern (sonst würde „Rückgängig“ nichts zurücknehmen)
+      const cur = get().data.courses.find((c) => c.id === courseId)?.grades[assessmentId]?.[studentId]?.points ?? null
+      if (cur === points) return
+      change(label, (d) =>
+        touch(d, courseId, (c) => {
+          const col = (c.grades[assessmentId] ??= {})
+          col[studentId] = { ...col[studentId], points, updatedAt: Date.now() }
+        }),
+      )
+    },
+    setGradeNote: (courseId, assessmentId, studentId, note) =>
+      change(null, (d) =>
+        touch(d, courseId, (c) => {
+          const col = (c.grades[assessmentId] ??= {})
+          col[studentId] = { points: col[studentId]?.points ?? null, note, updatedAt: Date.now() }
+        }),
+      ),
+    setOverride: (courseId, studentId, o) =>
+      change('Zeugnisnote geändert', (d) =>
+        touch(d, courseId, (c) => {
+          if (o) c.overrides[studentId] = o
+          else delete c.overrides[studentId]
+        }),
+      ),
+    addStudentNote: (courseId, studentId, text) =>
+      change('Notiz gespeichert', (d) =>
+        touch(d, courseId, (c) => {
+          ;(c.studentNotes[studentId] ??= []).push({ id: newId(), date: todayIso(), text })
+        }),
+      ),
+
+    quickOral: (courseId, studentId, points) => {
+      const c = get().data.courses.find((x) => x.id === courseId)
+      if (!c) return
+      const date = todayIso()
+      let a = c.assessments.find((x) => x.type === 'Mündlich' && x.date === date)
+      const oralCat = c.categories.find((x) => /münd/i.test(x.name)) ?? c.categories[c.categories.length - 1]
+      const st = c.students.find((x) => x.id === studentId)
+      const shown = c.system === 'noten' ? pointsToNote(points) : `${points} P.`
+      change(`${st?.firstName ?? 'Note'}: ${shown} gespeichert`, (d) =>
+        touch(d, courseId, (cc) => {
+          let id = a?.id
+          if (!id) {
+            id = newId()
+            const [, m, day] = date.split('-')
+            cc.assessments.push({ id, title: `Mündl. ${day}.${m}.`, type: 'Mündlich', categoryId: oralCat?.id ?? '', date, factor: 1 })
+          }
+          const col = (cc.grades[id] ??= {})
+          col[studentId] = { ...col[studentId], points, updatedAt: Date.now() }
+        }),
+      )
+    },
+
+    updateSettings: (patch) => change(null, (d) => Object.assign(d.settings, patch)),
+  }
+})
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+let pending: AppData | null = null
+function scheduleSave(d: AppData) {
+  pending = d
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => void flushSave(), 300)
+}
+/** Ausstehende Änderungen sofort speichern (z. B. vor dem Sperren). */
+export async function flushSave() {
+  clearTimeout(saveTimer)
+  const d = pending
+  pending = null
+  if (!d) return
+  try {
+    await saveData(d)
+    if (useStore.getState().saveError) useStore.setState({ saveError: null })
+  } catch {
+    // Nicht verlieren: beim nächsten Mal erneut versuchen und deutlich warnen
+    pending = pending ?? d
+    useStore.setState({ saveError: 'Speichern auf diesem Gerät fehlgeschlagen. Bitte die App nicht schließen und eine Sicherungsdatei speichern.' })
+    saveTimer = setTimeout(() => void flushSave(), 5000)
+  }
+}
+
+// Beim Schließen oder Wechseln der App ausstehende Änderungen sofort speichern
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => void flushSave())
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) void flushSave()
+  })
+}

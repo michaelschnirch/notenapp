@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { buildGradeTable } from './export'
+import { DEFAULT_KEY } from './grading'
+import type { Course } from './model'
+
+const c: Course = {
+  id: 'k', name: 'M1', subject: 'Mathe', schoolYear: '2026/27', term: 1, system: 'punkte', rounding: 'kaufmaennisch',
+  categories: [{ id: 's', name: 'Schriftlich', weight: 100 }],
+  students: [{ id: 'a', lastName: 'Adler', firstName: 'Anna' }],
+  assessments: [{ id: 'k1', title: 'Klausur 1', type: 'Klausur', categoryId: 's', date: '2026-10-01', factor: 2 }],
+  grades: { k1: { a: { points: 11, updatedAt: 0 } } },
+  overrides: { a: { points: 12, reason: 'Steigerung' } }, studentNotes: {}, gradingKey: DEFAULT_KEY, createdAt: 0, updatedAt: 0,
+}
+
+describe('Export-Tabelle', () => {
+  it('enthält Noten, Durchschnitte, Zeugnisnote und Begründung', () => {
+    const t = buildGradeTable(c, true)
+    expect(t.head[3]).toBe('Klausur 1 (01.10.2026, ×2)')
+    expect(t.rows[0]).toEqual([1, 'Adler', 'Anna', 11, 11, 11, 12, 'Steigerung'])
+    expect(buildGradeTable({ ...c, system: 'noten' })).toMatchObject({ rows: [[1, 'Adler', 'Anna', '2', '2,0', '2,0', '2+', 'Steigerung']] })
+  })
+})
