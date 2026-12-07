@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { flushSave, useStore } from '../lib/store'
 import { hasVault, lock, setupVault, unlock } from '../lib/storage'
 import { initSync, resetSync } from '../lib/sync/engine'
+import { biometryEnabled, pinFromBiometry } from '../lib/biometry'
 
 const AUTO_LOCK_MS = 5 * 60 * 1000
 
@@ -114,6 +115,18 @@ function UnlockScreen({ onTry }: { onTry: (pin: string) => Promise<boolean> }) {
   const [pin, setPin] = useState('')
   const [err, setErr] = useState(false)
   const [busy, setBusy] = useState(false)
+  const bio = biometryEnabled()
+  const tryBio = async () => {
+    const p = await pinFromBiometry()
+    if (p) {
+      setBusy(true)
+      if (!(await onTry(p))) setBusy(false)
+    }
+  }
+  useEffect(() => {
+    if (bio) void tryBio()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   return (
     <div className="onboarding">
       <form
@@ -149,6 +162,11 @@ function UnlockScreen({ onTry }: { onTry: (pin: string) => Promise<boolean> }) {
         <button className="primary big-btn" disabled={!pin || busy}>
           {busy ? 'Entsperre …' : 'Entsperren'}
         </button>
+        {bio && (
+          <button type="button" className="secondary" onClick={() => void tryBio()}>
+            Mit Face ID / Fingerabdruck entsperren
+          </button>
+        )}
       </form>
     </div>
   )

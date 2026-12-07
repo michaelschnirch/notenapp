@@ -1,7 +1,22 @@
 import type { AppData } from './model'
+import { isApp } from './platform'
 
-/** Datei im Browser speichern („Herunterladen“). */
-export function downloadFile(name: string, content: string | Blob, type = 'application/json') {
+/** Datei speichern: in der App mit „Speichern unter“, im Browser als Download. */
+export async function downloadFile(name: string, content: string | Blob, type = 'application/json') {
+  if (isApp()) {
+    try {
+      const { save } = await import('@tauri-apps/plugin-dialog')
+      const { writeFile } = await import('@tauri-apps/plugin-fs')
+      const ext = name.split('.').pop() ?? ''
+      const path = await save({ defaultPath: name, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] })
+      if (!path) return
+      const bytes = content instanceof Blob ? new Uint8Array(await content.arrayBuffer()) : new TextEncoder().encode(content)
+      await writeFile(path, bytes)
+      return
+    } catch {
+      // z. B. auf dem iPhone ohne Speichern-Dialog: weiter mit dem normalen Download
+    }
+  }
   const blob = content instanceof Blob ? content : new Blob([content], { type })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

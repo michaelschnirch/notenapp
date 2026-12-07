@@ -27,3 +27,12 @@ npm install
 npm run dev     # startet die App im Browser
 npm test        # Rechenlogik testen
 ```
+
+## Apps für Windows und iPhone
+
+Die App-Hülle ist [Tauri 2](https://v2.tauri.app) (`app/src-tauri`). Gebaut wird auf GitHub:
+
+- **Windows:** Workflow „Windows-App bauen“ (läuft bei jedem Merge auf `main`). Installationsprogramm unter Actions → Lauf → Artifacts.
+- **iPhone:** Workflow „iPhone-App bauen (TestFlight)“, von Hand starten. Braucht ein Apple-Entwicklerkonto und vier Secrets (siehe `.github/workflows/ios.yml`). Danach erscheint die App in TestFlight auf dem iPhone.
+
+Lokal (mit Rust): `cd app && npm run tauri dev`

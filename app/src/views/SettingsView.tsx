@@ -11,6 +11,8 @@ import {
   type BackupFile,
 } from '../lib/storage'
 import { lockNow } from './Lock'
+import { biometryEnabled, biometryKind, disableBiometry, enableBiometry, type BioKind } from '../lib/biometry'
+import { unlock } from '../lib/storage'
 import { SyncSection } from './SyncSection'
 
 /** App-Einstellungen: Darstellung (B10, B11), Sicherheit (T3), Sicherungen (T7), Datenexport (T8). */
@@ -49,6 +51,57 @@ export function SettingsView() {
   )
 }
 
+function BiometryToggle() {
+  const [kind, setKind] = useState<BioKind | null>(null)
+  const [on, setOn] = useState(biometryEnabled())
+  const [asking, setAsking] = useState(false)
+  const [pin, setPin] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  useEffect(() => {
+    void biometryKind().then(setKind)
+  }, [])
+  if (!kind) return null
+  return (
+    <>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={async (e) => {
+            if (e.target.checked) setAsking(true)
+            else {
+              await disableBiometry()
+              setOn(false)
+            }
+          }}
+        />
+        Mit {kind} entsperren
+      </label>
+      {asking && (
+        <form
+          className="grid2"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!(await unlock(pin))) return setErr('Die PIN stimmt nicht.')
+            if (!(await enableBiometry(pin))) return setErr(`${kind} konnte nicht eingerichtet werden.`)
+            setOn(true)
+            setAsking(false)
+            setPin('')
+            setErr(null)
+          }}
+        >
+          <label>
+            Zur Bestätigung deine PIN
+            <input type="password" inputMode="numeric" autoFocus value={pin} onChange={(e) => setPin(e.target.value)} />
+          </label>
+          <button className="primary">{kind} einschalten</button>
+        </form>
+      )}
+      {err && <p className="error">{err}</p>}
+    </>
+  )
+}
+
 function SecuritySection() {
   const [open, setOpen] = useState(false)
   const [oldPin, setOldPin] = useState('')
@@ -58,6 +111,7 @@ function SecuritySection() {
     <section className="card">
       <h3>Sicherheit</h3>
       <p className="hint">Die App sperrt sich nach 5 Minuten im Hintergrund von selbst.</p>
+      <BiometryToggle />
       <div className="row-btns">
         <button className="secondary" onClick={lockNow}>
           🔒 Jetzt sperren
@@ -73,6 +127,7 @@ function SecuritySection() {
             e.preventDefault()
             if (newPin.length < 4) return setMsg({ ok: false, text: 'Die neue PIN braucht mindestens 4 Zeichen.' })
             const ok = await changePin(oldPin, newPin)
+            if (ok && biometryEnabled()) await enableBiometry(newPin)
             setMsg(ok ? { ok, text: 'PIN geändert.' } : { ok, text: 'Die alte PIN stimmt nicht.' })
             if (ok) {
               setOpen(false)
