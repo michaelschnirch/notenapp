@@ -103,16 +103,21 @@ function Main() {
           <div className="mobile-sync">
             <SyncBadge onClick={() => setTab('einstellungen')} />
           </div>
-          {tab === 'jetzt' && <NowView onOpenTable={() => setTab('kurse')} />}
+          {tab === 'jetzt' && <NowView onOpenTable={() => setTab('kurse')} onNewCourse={() => setCreating(true)} />}
           {tab === 'kurse' && (
             <>
-              <select className="course-select" value={current.id} onChange={(e) => select(e.target.value)} aria-label="Kurs">
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.schoolYear} HJ {c.term}
-                  </option>
-                ))}
-              </select>
+              <div className="course-select-row">
+                <select className="course-select" value={current.id} onChange={(e) => select(e.target.value)} aria-label="Kurs">
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {c.schoolYear} HJ {c.term}
+                    </option>
+                  ))}
+                </select>
+                <button className="secondary new-course-btn" onClick={() => setCreating(true)}>
+                  + Neuer Kurs
+                </button>
+              </div>
               <CourseView courseId={current.id} onNewCourse={() => setCreating(true)} />
             </>
           )}

@@ -9,7 +9,7 @@ type Mode = 'start' | 'oral' | 'note'
  * Startseite „Jetzt“ fürs Handy (B5–B7, F15): aktueller Kurs und Schnellaktionen.
  * Mündliche Note in drei Tipps: Aktion → Schüler → Punkte.
  */
-export function NowView({ onOpenTable }: { onOpenTable: () => void }) {
+export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void; onNewCourse: () => void }) {
   const courses = useStore((s) => s.data.courses)
   const lastId = useStore((s) => s.data.settings.lastCourseId)
   const updateSettings = useStore((s) => s.updateSettings)
@@ -46,6 +46,9 @@ export function NowView({ onOpenTable }: { onOpenTable: () => void }) {
             {c.name}
           </button>
         ))}
+        <button className="chip add" onClick={onNewCourse} aria-label="Neuen Kurs anlegen">
+          + Kurs
+        </button>
       </div>
 
       {mode === 'start' && (
