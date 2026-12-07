@@ -952,3 +952,9 @@ button.big.primary {
   margin: 8px 0 0;
   font-size: 0.9rem;
 }
+.export-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+}

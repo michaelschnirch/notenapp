@@ -8,6 +8,7 @@ import { GradeTable } from './views/GradeTable'
 import { NewCourseForm } from './views/NewCourse'
 import { NowView } from './views/NowView'
 import { LockGate } from './views/Lock'
+import { ExportDialog } from './views/ExportDialog'
 import { SettingsView } from './views/SettingsView'
 import { StudentDialog } from './views/StudentDialog'
 
@@ -164,7 +165,7 @@ function Main() {
 function CourseView({ courseId }: { courseId: string; onNewCourse: () => void }) {
   const course = useStore((s) => s.data.courses.find((c) => c.id === courseId))
   const [dialog, setDialog] = useState<
-    { kind: 'assessment'; id: string | null } | { kind: 'student'; id: string } | { kind: 'settings' } | { kind: 'students' } | null
+    { kind: 'assessment'; id: string | null } | { kind: 'student'; id: string } | { kind: 'settings' } | { kind: 'students' } | { kind: 'export' } | null
   >(null)
   if (!course) return null
   const close = () => setDialog(null)
@@ -188,6 +189,9 @@ function CourseView({ courseId }: { courseId: string; onNewCourse: () => void })
           <button className="secondary" onClick={() => setDialog({ kind: 'settings' })} aria-label="Kurs-Einstellungen">
             ⚙ Kurs
           </button>
+          <button className="secondary" onClick={() => setDialog({ kind: 'export' })}>
+            ⤓ Export
+          </button>
         </div>
       </header>
       {course.assessments.length === 0 && course.students.length > 0 && (
@@ -203,6 +207,7 @@ function CourseView({ courseId }: { courseId: string; onNewCourse: () => void })
       {dialog?.kind === 'assessment' && <AssessmentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'student' && <StudentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'settings' && <CourseSettings course={course} onClose={close} />}
+      {dialog?.kind === 'export' && <ExportDialog course={course} onClose={close} />}
       {dialog?.kind === 'students' && <AddStudentsDialog course={course} onClose={close} />}
     </div>
   )

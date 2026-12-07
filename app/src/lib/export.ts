@@ -1,0 +1,239 @@
+// Export der Notenliste als PDF und Excel, Notenspiegel als PDF (F19).
+// Die großen Bibliotheken werden erst beim Klick geladen, damit die App schnell startet.
+import { assessmentStats, categoryAverage, finalGrade, totalAverage } from './calc'
+import { dateStamp, downloadFile } from './files'
+import { formatAverage, formatGrade, pointsToDecimalNote } from './grading'
+import type { Course } from './model'
+
+const deDate = (iso: string) => iso.split('-').reverse().join('.')
+const safe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_')
+const fileBase = (c: Course) => `${safe(c.name)}_${safe(c.schoolYear)}_HJ${c.term}`
+
+export interface ExportTable {
+  head: string[]
+  rows: (string | number | null)[][]
+  /** Anzahl der Spalten vor den Leistungen (Nr., Name, Vorname) */
+  lead: number
+}
+
+/** Notenliste als Tabelle. Mit numeric=true bleiben Punkte Zahlen (für Excel). */
+export function buildGradeTable(course: Course, numeric = false): ExportTable {
+  const sys = course.system
+  const avg = (v: number | null) =>
+    v === null ? null : numeric ? Math.round((sys === 'noten' ? pointsToDecimalNote(v) : v) * 100) / 100 : formatAverage(v, sys)
+  const grade = (p: number | null | undefined) =>
+    p === null || p === undefined ? null : numeric && sys === 'punkte' ? p : formatGrade(p, sys)
+  const head = [
+    'Nr.',
+    'Name',
+    'Vorname',
+    ...course.assessments.map((a) => `${a.title} (${deDate(a.date)}, ×${a.factor})`),
+    ...course.categories.map((c) => `Ø ${c.name} (${c.weight} %)`),
+    'Ø Gesamt',
+    'Zeugnis',
+    'Begründung',
+  ]
+  const rows = course.students.map((s, i) => {
+    const fg = finalGrade(course, s.id)
+    return [
+      i + 1,
+      s.lastName,
+      s.firstName,
+      ...course.assessments.map((a) => grade(course.grades[a.id]?.[s.id]?.points)),
+      ...course.categories.map((c) => avg(categoryAverage(course, s.id, c.id))),
+      avg(totalAverage(course, s.id)),
+      grade(fg.final),
+      fg.overridden ? (fg.reason ?? '') : '',
+    ]
+  })
+  return { head, rows, lead: 3 }
+}
+
+const title = (c: Course) => `${c.name}${c.subject ? ' · ' + c.subject : ''}`
+const subtitle = (c: Course) =>
+  `Schuljahr ${c.schoolYear}, ${c.term}. Halbjahr · ${c.students.length} Schüler · Gewichtung: ${c.categories
+    .map((k) => `${k.name} ${k.weight} %`)
+    .join(', ')} · ${c.system === 'punkte' ? 'Punkte 0–15' : 'Noten 1–6'} · Stand ${new Date().toLocaleDateString('de-DE')}`
+
+/** PDF der Notenliste (Querformat), dazu eine Seite mit dem Notenspiegel aller Leistungen. */
+export async function exportPdf(course: Course) {
+  const doc = await makePdf(course)
+  downloadFile(`Notenliste_${fileBase(course)}_${dateStamp()}.pdf`, doc.output('blob'))
+}
+
+export async function makePdf(course: Course) {
+  const { jsPDF } = await import('jspdf')
+  const { autoTable } = await import('jspdf-autotable')
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
+  const t = buildGradeTable(course)
+  const hasReasons = t.rows.some((r) => r[r.length - 1])
+  const head = hasReasons ? t.head : t.head.slice(0, -1)
+  const body = t.rows.map((r) => (hasReasons ? r : r.slice(0, -1)).map((v) => (v === null ? '' : String(v))))
+
+  doc.setFontSize(15)
+  doc.text(title(course), 14, 15)
+  doc.setFontSize(9)
+  doc.setTextColor(100)
+  doc.text(subtitle(course), 14, 21)
+  const firstSum = t.lead + course.assessments.length
+  autoTable(doc, {
+    head: [head],
+    body,
+    startY: 26,
+    theme: 'grid',
+    styles: { fontSize: 8, cellPadding: 1.5, halign: 'center', valign: 'middle' },
+    headStyles: { fillColor: [47, 93, 138], textColor: 255, fontStyle: 'bold' },
+    columnStyles: { 0: { cellWidth: 9 }, 1: { halign: 'left', fontStyle: 'bold' }, 2: { halign: 'left' } },
+    didParseCell: (d) => {
+      if (d.section === 'body' && d.column.index >= firstSum) d.cell.styles.fillColor = [240, 242, 245]
+      if (d.section === 'body' && d.column.index === firstSum + course.categories.length + 1) d.cell.styles.fontStyle = 'bold'
+      if (hasReasons && d.column.index === head.length - 1) d.cell.styles.halign = 'left'
+    },
+    didDrawPage: () => footer(doc),
+  })
+
+  if (course.assessments.length) {
+    doc.addPage()
+    doc.setFontSize(13)
+    doc.setTextColor(0)
+    doc.text(`Notenspiegel · ${title(course)}`, 14, 15)
+    const pts = Array.from({ length: 16 }, (_, i) => 15 - i)
+    autoTable(doc, {
+      head: [['Leistung', 'Datum', 'bewertet', 'Ø', '< 5 P.', ...pts.map((p) => formatGrade(p, course.system))]],
+      body: course.assessments.map((a) => {
+        const st = assessmentStats(course, a.id)
+        return [a.title, deDate(a.date), String(st.count), formatAverage(st.average, course.system), String(st.below5), ...pts.map((p) => (st.distribution[p] ? String(st.distribution[p]) : ''))]
+      }),
+      startY: 21,
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 1.5, halign: 'center' },
+      headStyles: { fillColor: [47, 93, 138], textColor: 255 },
+      columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
+      didDrawPage: () => footer(doc),
+    })
+  }
+  return doc
+}
+
+function footer(doc: import('jspdf').jsPDF) {
+  const h = doc.internal.pageSize.getHeight()
+  const w = doc.internal.pageSize.getWidth()
+  doc.setFontSize(7)
+  doc.setTextColor(140)
+  doc.text('Erstellt mit der Notenapp · vertraulich', 14, h - 7)
+  doc.text(`Seite ${doc.getCurrentPageInfo().pageNumber}`, w - 14, h - 7, { align: 'right' })
+}
+
+/** Notenspiegel einer einzelnen Leistung als PDF zum Drucken (Hochformat, mit Balken). */
+export async function exportSpiegelPdf(course: Course, assessmentId: string) {
+  const a = course.assessments.find((x) => x.id === assessmentId)
+  if (!a) return
+  const { jsPDF } = await import('jspdf')
+  const { autoTable } = await import('jspdf-autotable')
+  const st = assessmentStats(course, a.id)
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  doc.setFontSize(16)
+  doc.text(`Notenspiegel: ${a.title}`, 20, 22)
+  doc.setFontSize(10)
+  doc.setTextColor(90)
+  doc.text(`${title(course)} · ${a.type} vom ${deDate(a.date)}`, 20, 29)
+  doc.setTextColor(0)
+  doc.setFontSize(11)
+  doc.text(
+    `Durchschnitt: ${formatAverage(st.average, course.system)}   ·   bewertet: ${st.count}   ·   unter 5 Punkten: ${st.below5}`,
+    20,
+    39,
+  )
+
+  // Balken 15 … 0
+  const x0 = 20
+  const base = 110
+  const maxH = 55
+  const bw = 10.6
+  const max = Math.max(1, ...st.distribution)
+  for (let i = 0; i < 16; i++) {
+    const p = 15 - i
+    const n = st.distribution[p]
+    const h = (n / max) * maxH
+    const x = x0 + i * bw
+    const c = p >= 10 ? [11, 94, 71] : p >= 5 ? [176, 125, 20] : [180, 60, 20]
+    doc.setFillColor(c[0], c[1], c[2])
+    if (n) doc.rect(x + 1, base - h, bw - 2, h, 'F')
+    doc.setFontSize(9)
+    doc.setTextColor(0)
+    if (n) doc.text(String(n), x + bw / 2, base - h - 1.5, { align: 'center' })
+    doc.setTextColor(90)
+    doc.text(formatGrade(p, course.system), x + bw / 2, base + 5, { align: 'center' })
+  }
+  doc.setDrawColor(180)
+  doc.line(x0, base, x0 + 16 * bw, base)
+
+  const pts = Array.from({ length: 16 }, (_, i) => 15 - i)
+  autoTable(doc, {
+    head: [pts.map((p) => formatGrade(p, course.system))],
+    body: [pts.map((p) => String(st.distribution[p]))],
+    startY: base + 12,
+    theme: 'grid',
+    styles: { fontSize: 9, halign: 'center', cellWidth: bw },
+    headStyles: { fillColor: [47, 93, 138], textColor: 255 },
+    margin: { left: x0 },
+  })
+  downloadFile(`Notenspiegel_${safe(a.title)}_${fileBase(course)}.pdf`, doc.output('blob'))
+}
+
+/** Excel-Datei mit Notenliste und Notenspiegel. */
+export async function exportExcel(course: Course) {
+  const buf = await makeExcel(course)
+  downloadFile(
+    `Notenliste_${fileBase(course)}_${dateStamp()}.xlsx`,
+    new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+  )
+}
+
+export async function makeExcel(course: Course): Promise<ArrayBuffer> {
+  const ExcelJS = (await import('exceljs')).default
+  const wb = new ExcelJS.Workbook()
+  wb.creator = 'Notenapp'
+  const ws = wb.addWorksheet('Notenliste', { views: [{ state: 'frozen', xSplit: 3, ySplit: 3 }] })
+  const t = buildGradeTable(course, true)
+  ws.addRow([title(course)]).font = { bold: true, size: 14 }
+  ws.addRow([subtitle(course)]).font = { color: { argb: 'FF667085' }, size: 9 }
+  const hr = ws.addRow(t.head)
+  hr.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  hr.alignment = { wrapText: true, vertical: 'middle', horizontal: 'center' }
+  hr.height = 42
+  hr.eachCell((c) => (c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF2F5D8A' } }))
+  for (const r of t.rows) ws.addRow(r)
+  ws.columns.forEach((col, i) => {
+    col.width = i === 0 ? 5 : i < 3 ? 16 : i === t.head.length - 1 ? 30 : 12
+    if (i >= 3 && i < t.head.length - 1) col.alignment = { horizontal: 'center' }
+  })
+  const avgStart = t.lead + course.assessments.length + 1
+  // Durchschnitte mit zwei Nachkommastellen (Spalten sind 1-basiert, die Zeugnisspalte bleibt ganzzahlig)
+  const zeugnisCol = t.head.length - 1
+  for (let r = 4; r < 4 + t.rows.length; r++)
+    for (let c = avgStart; c < zeugnisCol; c++) {
+      const cell = ws.getCell(r, c)
+      if (typeof cell.value === 'number') cell.numFmt = '0.00'
+    }
+
+  const sp = wb.addWorksheet('Notenspiegel')
+  const pts = Array.from({ length: 16 }, (_, i) => 15 - i)
+  const h2 = sp.addRow(['Leistung', 'Art', 'Datum', 'Faktor', 'bewertet', 'Durchschnitt', 'unter 5 P.', ...pts.map((p) => formatGrade(p, course.system))])
+  h2.font = { bold: true }
+  for (const a of course.assessments) {
+    const st = assessmentStats(course, a.id)
+    sp.addRow([
+      a.title,
+      a.type,
+      deDate(a.date),
+      a.factor,
+      st.count,
+      st.average === null ? null : Math.round((course.system === 'noten' ? pointsToDecimalNote(st.average) : st.average) * 100) / 100,
+      st.below5,
+      ...pts.map((p) => st.distribution[p]),
+    ])
+  }
+  sp.getColumn(1).width = 22
+  return (await wb.xlsx.writeBuffer()) as ArrayBuffer
+}

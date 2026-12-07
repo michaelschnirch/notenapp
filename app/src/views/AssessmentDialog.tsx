@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { assessmentStats } from '../lib/calc'
+import { exportSpiegelPdf } from '../lib/export'
 import { formatAverage, formatGrade } from '../lib/grading'
 import { ASSESSMENT_TYPES, type AssessmentType, type Course } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
@@ -65,6 +66,11 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
               }}
             >
               Löschen
+            </button>
+          )}
+          {existing && (
+            <button className="secondary" onClick={() => void exportSpiegelPdf(course, existing.id)}>
+              Notenspiegel drucken
             </button>
           )}
           <span className="spacer" />
