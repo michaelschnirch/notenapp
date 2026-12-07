@@ -908,3 +908,47 @@ button.big.primary {
     max-height: 92vh;
   }
 }
+
+/* Sperrbildschirm */
+.lock-card {
+  width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.lock-ico {
+  font-size: 2rem;
+}
+.error {
+  color: var(--danger);
+  margin: 0;
+  font-size: 0.9rem;
+}
+.big-btn {
+  padding: 12px;
+  font-size: 1.05rem;
+}
+.backup-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.backup-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.row-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ok-msg {
+  color: var(--gut-fg);
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}

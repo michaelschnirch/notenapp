@@ -7,6 +7,7 @@ import { AddStudentsDialog, CourseSettings } from './views/CourseSettings'
 import { GradeTable } from './views/GradeTable'
 import { NewCourseForm } from './views/NewCourse'
 import { NowView } from './views/NowView'
+import { LockGate } from './views/Lock'
 import { SettingsView } from './views/SettingsView'
 import { StudentDialog } from './views/StudentDialog'
 
@@ -25,18 +26,21 @@ function useIsMobile() {
 type Tab = 'jetzt' | 'kurse' | 'einstellungen'
 
 export default function App() {
+  return (
+    <LockGate>
+      <Main />
+    </LockGate>
+  )
+}
+
+function Main() {
   const loaded = useStore((s) => s.loaded)
-  const load = useStore((s) => s.load)
   const courses = useStore((s) => s.data.courses)
   const settings = useStore((s) => s.data.settings)
   const updateSettings = useStore((s) => s.updateSettings)
   const mobile = useIsMobile()
   const [tab, setTab] = useState<Tab>('jetzt')
   const [creating, setCreating] = useState(false)
-
-  useEffect(() => {
-    void load()
-  }, [load])
 
   useEffect(() => {
     const root = document.documentElement

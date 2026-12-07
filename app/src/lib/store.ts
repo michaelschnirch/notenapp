@@ -12,6 +12,7 @@ import {
   type Settings,
 } from './model'
 import { loadData, saveData } from './storage'
+import { normalizeData } from './files'
 
 export const emptyData = (): AppData => ({
   version: 1,
@@ -40,6 +41,8 @@ interface State {
   undoLabel: string | null
 
   load: () => Promise<void>
+  /** Beim Sperren alle Daten aus dem Arbeitsspeicher entfernen */
+  clear: () => void
   undo: () => void
   replaceAll: (data: AppData) => void
 
@@ -94,7 +97,10 @@ export const useStore = create<State>((set, get) => {
 
     load: async () => {
       const d = await loadData()
-      set({ data: d ?? emptyData(), loaded: true })
+      set({ data: (d && normalizeData(d)) ?? emptyData(), loaded: true, undoData: null, undoLabel: null })
+    },
+    clear: () => {
+      set({ data: emptyData(), loaded: false, undoData: null, undoLabel: null })
     },
     undo: () => {
       const u = get().undoData
@@ -246,7 +252,16 @@ export const useStore = create<State>((set, get) => {
 })
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+let pending: AppData | null = null
 function scheduleSave(d: AppData) {
+  pending = d
   clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => void saveData(d), 300)
+  saveTimer = setTimeout(() => void flushSave(), 300)
+}
+/** Ausstehende Änderungen sofort speichern (z. B. vor dem Sperren). */
+export async function flushSave() {
+  clearTimeout(saveTimer)
+  const d = pending
+  pending = null
+  if (d) await saveData(d)
 }
