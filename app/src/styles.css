@@ -73,6 +73,8 @@ body,
   margin: 0;
 }
 body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--bg);
   color: var(--text);
   font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -207,7 +209,8 @@ label.check input {
   min-height: 100%;
   display: grid;
   place-items: center;
-  padding: 24px 16px;
+  padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom))
+    calc(16px + env(safe-area-inset-left));
 }
 .card {
   background: var(--surface);
@@ -730,10 +733,17 @@ ul.notes li {
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* iPhone: nicht unter Uhrzeit, Dynamic Island oder abgerundete Ecken rutschen */
+  padding-top: env(safe-area-inset-top);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 .app.mobile main {
   flex: 1;
+  min-height: 0;
   padding-bottom: 8px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 .mobile .course {
   padding: 12px;
@@ -744,10 +754,22 @@ ul.notes li {
 .mobile .toolbar button {
   flex: 1;
 }
-.course-select {
+.course-select-row {
+  display: flex;
+  gap: 8px;
   margin: 12px 12px 0;
-  width: calc(100% - 24px);
+}
+.course-select {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
+}
+.new-course-btn {
+  white-space: nowrap;
+}
+.chip.add {
+  border-style: dashed;
+  color: var(--accent);
 }
 .tabbar {
   display: grid;
@@ -1038,7 +1060,7 @@ button.big.primary {
   z-index: 40;
   background: var(--schwach-bg);
   color: var(--schwach-fg);
-  padding: 10px 16px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   text-align: center;
   font-weight: 600;
 }
@@ -1174,7 +1196,7 @@ button.primary:hover:not(:disabled) {
   .dialog.wide {
     width: 100%;
     border-radius: 16px 16px 0 0;
-    max-height: 92vh;
+    max-height: calc(100% - env(safe-area-inset-top) - 12px);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .dialog footer {
@@ -1284,4 +1306,38 @@ th.cat-th {
   border-bottom: 1px dashed var(--accent);
   font-size: inherit;
   border-radius: 0;
+}
+
+/* iPhone/iPad: Eingabefelder mit mind. 16 px, sonst zoomt Safari beim Antippen hinein
+   und die Ansicht passt danach nicht mehr auf den Bildschirm. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .dialog-body {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+  .onboarding {
+    padding-left: calc(10px + env(safe-area-inset-left));
+    padding-right: calc(10px + env(safe-area-inset-right));
+  }
+  .onboarding .card {
+    padding: 18px 16px;
+  }
+}
+/* Handy: Kurs-Knöpfe in einem ruhigen Raster statt umbrechender Beschriftung */
+.mobile .toolbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mobile .toolbar button {
+  white-space: nowrap;
+  padding-left: 6px;
+  padding-right: 6px;
 }
