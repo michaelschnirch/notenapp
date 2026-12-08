@@ -1,5 +1,6 @@
 // Datenmodell der Notenapp. Alle Noten werden intern als Punkte 0–15 gespeichert,
 // auch in Kursen mit Notensystem 1–6 (dort wird nur anders angezeigt und eingegeben).
+// Halbe Punkte (z. B. 9,5 = Note 2,5) sind erlaubt; Zeugnisnoten bleiben ganze Punkte.
 
 export type GradingSystem = 'punkte' | 'noten'
 

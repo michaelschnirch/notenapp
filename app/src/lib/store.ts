@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_KEY, pointsToNote } from './grading'
+import { DEFAULT_KEY, deNumber, pointsToNote } from './grading'
 import { sortStudents } from './calc'
 import type { ParsedName } from './importStudents'
 import {
@@ -247,7 +247,7 @@ export const useStore = create<State>((set, get) => {
       let a = c.assessments.find((x) => x.type === 'Mündlich' && x.date === date)
       const oralCat = c.categories.find((x) => /münd/i.test(x.name)) ?? c.categories[c.categories.length - 1]
       const st = c.students.find((x) => x.id === studentId)
-      const shown = c.system === 'noten' ? pointsToNote(points) : `${points} P.`
+      const shown = c.system === 'noten' ? pointsToNote(points) : `${deNumber(points)} P.`
       change(`${st?.firstName ?? 'Note'}: ${shown} gespeichert`, (d) =>
         touch(d, courseId, (cc) => {
           let id = a?.id

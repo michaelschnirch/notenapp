@@ -894,6 +894,10 @@ button.big.primary {
   padding: 1px 7px;
   border-radius: 999px;
 }
+.pad-mode {
+  display: flex;
+  gap: 8px;
+}
 .pad {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

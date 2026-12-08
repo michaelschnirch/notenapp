@@ -150,7 +150,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
               </strong>{' '}
               · {selA.title}
               {selG?.points != null &&
-                ` · ${sys === 'punkte' ? `${selG.points} P. (${pointsToNote(selG.points)})` : pointsToNote(selG.points)}`}
+                ` · ${sys === 'punkte' ? `${formatGrade(selG.points, 'punkte')} P. (${pointsToNote(selG.points)})` : pointsToNote(selG.points)}`}
             </span>
             <NoteInput
               key={sel!.a + sel!.s}
@@ -160,7 +160,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
           </>
         ) : (
           <span className="hint">
-            Zelle anklicken und Punkte tippen. Enter/Tab/Pfeiltasten springen weiter. Auch „2-“ oder „73%“ geht.
+            Zelle anklicken und Punkte tippen. Enter/Tab/Pfeiltasten springen weiter. Auch „10,5“, „2-“, „2,5“ bzw. „2-3“ (halbe Note) oder „73%“ geht.
           </span>
         )}
       </div>
@@ -224,7 +224,7 @@ function GradeCell({ course, a, s, r, c, colorCoding, onFocus }: CellProps) {
       <input
         data-r={r}
         data-c={c}
-        inputMode={course.system === 'punkte' ? 'numeric' : 'text'}
+        inputMode={course.system === 'punkte' ? 'decimal' : 'text'}
         autoComplete="off"
         aria-label={`${s.lastName}, ${s.firstName}: ${a.title}`}
         value={draft}

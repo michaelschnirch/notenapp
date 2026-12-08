@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatGrade, gradeLevel } from '../lib/grading'
+import { HALF_NOTES, formatGrade, gradeLevel } from '../lib/grading'
 import type { Course, Student } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
 
@@ -19,6 +19,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
   const [mode, setMode] = useState<Mode>('start')
   const [student, setStudent] = useState<Student | null>(null)
   const [text, setText] = useState('')
+  const [half, setHalf] = useState(false)
 
   if (!course) return null
   const today = todayIso()
@@ -92,20 +93,30 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
           )}
 
           {student && mode === 'oral' && (
-            <div className="pad" aria-label="Punkte wählen">
-              {Array.from({ length: 16 }, (_, i) => 15 - i).map((p) => (
-                <button
-                  key={p}
-                  className={`pad-btn lvl-${gradeLevel(p)}`}
-                  onClick={() => {
-                    quickOral(course.id, student.id, p)
-                    setStudent(null)
-                  }}
-                >
-                  {formatGrade(p, course.system)}
+            <>
+              <div className="pad-mode" role="group" aria-label="Ganze oder halbe Werte">
+                <button className={half ? 'chip' : 'chip on'} aria-pressed={!half} onClick={() => setHalf(false)}>
+                  Ganze
                 </button>
-              ))}
-            </div>
+                <button className={half ? 'chip on' : 'chip'} aria-pressed={half} onClick={() => setHalf(true)}>
+                  {course.system === 'noten' ? 'Halbe Noten' : 'Halbe Punkte'}
+                </button>
+              </div>
+              <div className="pad" aria-label="Punkte wählen">
+                {padValues(course, half).map((p) => (
+                  <button
+                    key={p}
+                    className={`pad-btn lvl-${gradeLevel(p)}`}
+                    onClick={() => {
+                      quickOral(course.id, student.id, p)
+                      setStudent(null)
+                    }}
+                  >
+                    {formatGrade(p, course.system)}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
 
           {student && mode === 'note' && (
@@ -128,6 +139,13 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
       )}
     </div>
   )
+}
+
+/** Werte für das Tipp-Feld: ganze Punkte 15…0 oder halbe Werte (14,5…0,5 bzw. Noten 1,5…5,5). */
+function padValues(course: Course, half: boolean): number[] {
+  if (!half) return Array.from({ length: 16 }, (_, i) => 15 - i)
+  if (course.system === 'noten') return HALF_NOTES.map((h) => h.points)
+  return Array.from({ length: 15 }, (_, i) => 14.5 - i)
 }
 
 function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Student) => number | null; onPick: (s: Student) => void }) {

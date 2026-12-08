@@ -62,7 +62,7 @@ export function finalGrade(course: Course, studentId: string): FinalGrade {
 }
 
 export interface AssessmentStats {
-  /** Anzahl je Punktzahl, Index = Punkte 0–15 */
+  /** Anzahl je Punktzahl, Index = Punkte 0–15 (halbe Punkte abgerundet) */
   distribution: number[]
   count: number
   average: number | null
@@ -79,7 +79,7 @@ export function assessmentStats(course: Course, assessmentId: string): Assessmen
   for (const s of course.students) {
     const p = course.grades[assessmentId]?.[s.id]?.points
     if (p === null || p === undefined) continue
-    distribution[p]++
+    distribution[Math.floor(p)]++ // halbe Punkte zählen zur darunterliegenden Stufe
     sum += p
     count++
     if (p < 5) below5++
