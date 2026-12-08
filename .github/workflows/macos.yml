@@ -13,6 +13,7 @@ on:
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 150
     defaults:
       run:
         working-directory: app
@@ -39,7 +40,9 @@ jobs:
           KCPW=$(openssl rand -hex 16)
           printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
           security create-keychain -p "$KCPW" "$KC"
-          security set-keychain-settings -t 3600 -u "$KC"
+          # Ohne Zeitsperre: Die erste Beglaubigung durch Apple kann über eine Stunde dauern,
+          # danach muss der Schlüsselbund zum Signieren der .dmg noch offen sein.
+          security set-keychain-settings "$KC"
           security unlock-keychain -p "$KCPW" "$KC"
           security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
@@ -73,6 +76,7 @@ jobs:
           workspaces: app/src-tauri
       - run: npm ci
       - name: App bauen, signieren und beglaubigen
+        timeout-minutes: 120
         run: npx tauri build --target universal-apple-darwin --bundles dmg
       - uses: actions/upload-artifact@v4
         with:
