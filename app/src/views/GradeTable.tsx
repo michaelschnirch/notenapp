@@ -170,7 +170,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
           </>
         ) : (
           <span className="hint">
-            Zelle anklicken und Punkte tippen. Enter/Tab/Pfeiltasten springen weiter. Auch „10,5“, „2-“, „2,5“ bzw. „2-3“ (halbe Note) oder „73%“ geht.
+            {course.archived ? 'Archivierter Kurs: nur lesbar.' : <>Zelle anklicken und Punkte tippen. Enter/Tab/Pfeiltasten springen weiter. Auch „10,5“, „2-“, „2,5“ bzw. „2-3“ (halbe Note) oder „73%“ geht.</>}
           </span>
         )}
       </div>

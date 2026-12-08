@@ -1484,3 +1484,36 @@ ul.notes li .x {
 .task-table input.bad {
   outline: 2px solid var(--danger);
 }
+
+/* ⓘ-Erklärungen (Issue 2) */
+.info {
+  position: relative;
+  display: inline-block;
+}
+.info-btn {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0 4px;
+  font-size: 1em;
+  line-height: 1;
+  cursor: help;
+}
+.info-pop {
+  position: absolute;
+  z-index: 20;
+  left: -40px;
+  top: calc(100% + 4px);
+  width: min(300px, 80vw);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-weight: normal;
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.sync-form .seg {
+  margin-bottom: 10px;
+}

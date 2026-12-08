@@ -231,7 +231,7 @@ function Main() {
         </button>
       </aside>
       <main>
-        {tab === 'einstellungen' ? <SettingsView /> : <CourseView courseId={current.id} onNewCourse={() => setCreating(true)} jump={jump} shortcuts />}
+        {tab === 'einstellungen' ? <SettingsView /> : <CourseView courseId={current.id} onNewCourse={() => setCreating(true)} jump={jump} onJumpDone={() => setJump(null)} shortcuts />}
       </main>
       <UndoToast />
     </div>
@@ -251,11 +251,13 @@ type DialogState =
 function CourseView({
   courseId,
   jump,
+  onJumpDone,
   shortcuts,
 }: {
   courseId: string
   onNewCourse: () => void
   jump?: { kind: 'student' | 'assessment'; id: string; n: number } | null
+  onJumpDone?: () => void
   /** Tastaturkürzel am Computer (B3) */
   shortcuts?: boolean
 }) {
@@ -265,8 +267,10 @@ function CourseView({
 
   // Suchtreffer öffnen
   useEffect(() => {
-    if (jump) setDialog(jump.kind === 'student' ? { kind: 'student', id: jump.id } : { kind: 'assessment', id: jump.id })
-  }, [jump])
+    if (!jump) return
+    setDialog(jump.kind === 'student' ? { kind: 'student', id: jump.id } : { kind: 'assessment', id: jump.id })
+    onJumpDone?.()
+  }, [jump, onJumpDone])
 
   // Strg/⌘+L neue Leistung, Strg/⌘+E Export (B3)
   useEffect(() => {
