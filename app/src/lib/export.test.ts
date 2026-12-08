@@ -33,3 +33,15 @@ describe('Daten laden', () => {
     expect(d?.courses[0].grades.k1.b).toBeUndefined()
   })
 })
+
+describe('Elterngespräch-PDF', () => {
+  it('wird erzeugt', async () => {
+    const { makeStudentPdf } = await import('./export')
+    const doc = await makeStudentPdf(
+      { ...c, assessments: [...c.assessments, { id: 't', title: 'Test', type: 'Test', categoryId: 's', date: '2026-11-01', factor: 1 }], grades: { ...c.grades, t: { a: { points: 9.5, updatedAt: 0 } } }, events: { a: [{ id: 'e', date: '2026-11-02', kind: 'fehlt-u' }] } },
+      'a',
+    )
+    expect(doc).not.toBeNull()
+    expect(doc!.getNumberOfPages()).toBe(1)
+  })
+})

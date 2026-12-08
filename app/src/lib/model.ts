@@ -47,6 +47,20 @@ export interface StudentNote {
   text: string
 }
 
+/** Fehlzeit oder fehlende Hausaufgabe (F16). */
+export type EventKind = 'fehlt-e' | 'fehlt-u' | 'hausaufgabe'
+export const EVENT_LABELS: Record<EventKind, string> = {
+  'fehlt-e': 'Fehlt entschuldigt',
+  'fehlt-u': 'Fehlt unentschuldigt',
+  hausaufgabe: 'Hausaufgabe fehlt',
+}
+
+export interface StudentEvent {
+  id: string
+  date: string
+  kind: EventKind
+}
+
 export interface Override {
   points: number
   reason: string
@@ -72,6 +86,10 @@ export interface Course {
   overrides: Record<string, Override>
   /** Freie Notizen je Schüler (Schnellaktion "Notiz" am Handy) */
   studentNotes: Record<string, StudentNote[]>
+  /** Fehlzeiten und fehlende Hausaufgaben je Schüler (F16) */
+  events?: Record<string, StudentEvent[]>
+  /** Abgeschlossen und archiviert: nur noch lesbar (F22) */
+  archived?: boolean
   gradingKey: GradingKey
   createdAt: number
   updatedAt: number

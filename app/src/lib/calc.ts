@@ -1,4 +1,4 @@
-import type { Course, Rounding } from './model'
+import type { Course, EventKind, Rounding } from './model'
 
 const EPS = 1e-9
 
@@ -94,4 +94,28 @@ export function sortStudents<T extends { lastName: string; firstName: string }>(
       a.lastName.localeCompare(b.lastName, 'de', { sensitivity: 'base' }) ||
       a.firstName.localeCompare(b.firstName, 'de', { sensitivity: 'base' }),
   )
+}
+
+export interface SeriesPoint {
+  assessmentId: string
+  title: string
+  date: string
+  points: number
+}
+
+/** Alle Noten eines Schülers nach Datum, für den Leistungsverlauf (F13). */
+export function studentSeries(course: Course, studentId: string): SeriesPoint[] {
+  return course.assessments
+    .flatMap((a) => {
+      const p = course.grades[a.id]?.[studentId]?.points
+      return p == null ? [] : [{ assessmentId: a.id, title: a.title, date: a.date, points: p }]
+    })
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Anzahl der Fehlzeiten und fehlenden Hausaufgaben (F16). */
+export function eventCounts(course: Course, studentId: string): Record<EventKind, number> {
+  const n: Record<EventKind, number> = { 'fehlt-e': 0, 'fehlt-u': 0, hausaufgabe: 0 }
+  for (const e of course.events?.[studentId] ?? []) n[e.kind]++
+  return n
 }

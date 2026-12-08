@@ -6,8 +6,10 @@ import {
   newId,
   type AppData,
   type Assessment,
+  EVENT_LABELS,
   type Category,
   type Course,
+  type EventKind,
   type Override,
   type Settings,
 } from './model'
@@ -68,6 +70,10 @@ interface State {
   setGradeNote: (courseId: string, assessmentId: string, studentId: string, note: string) => void
   setOverride: (courseId: string, studentId: string, o: Override | null) => void
   addStudentNote: (courseId: string, studentId: string, text: string) => void
+  removeStudentNote: (courseId: string, studentId: string, noteId: string) => void
+  /** Fehlzeit oder fehlende Hausaufgabe eintragen (F16) */
+  addEvent: (courseId: string, studentId: string, kind: EventKind, date?: string) => void
+  removeEvent: (courseId: string, studentId: string, eventId: string) => void
 
   /** Mündliche Note im Unterricht (F15): landet in der Spalte "Mündlich" des heutigen Tages. */
   quickOral: (courseId: string, studentId: string, points: number) => void
@@ -136,6 +142,7 @@ export const useStore = create<State>((set, get) => {
           grades: {},
           overrides: {},
           studentNotes: {},
+          events: {},
           gradingKey: [...DEFAULT_KEY],
           createdAt: now,
           updatedAt: now,
@@ -237,6 +244,28 @@ export const useStore = create<State>((set, get) => {
       change('Notiz gespeichert', (d) =>
         touch(d, courseId, (c) => {
           ;(c.studentNotes[studentId] ??= []).push({ id: newId(), date: todayIso(), text })
+        }),
+      ),
+
+    removeStudentNote: (courseId, studentId, noteId) =>
+      change('Notiz gelöscht', (d) =>
+        touch(d, courseId, (c) => {
+          c.studentNotes[studentId] = (c.studentNotes[studentId] ?? []).filter((n) => n.id !== noteId)
+        }),
+      ),
+    addEvent: (courseId, studentId, kind, date = todayIso()) => {
+      const c = get().data.courses.find((x) => x.id === courseId)
+      const st = c?.students.find((x) => x.id === studentId)
+      change(`${st?.firstName ?? 'Schüler'}: ${EVENT_LABELS[kind]}`, (d) =>
+        touch(d, courseId, (cc) => {
+          ;((cc.events ??= {})[studentId] ??= []).push({ id: newId(), date, kind })
+        }),
+      )
+    },
+    removeEvent: (courseId, studentId, eventId) =>
+      change('Eintrag gelöscht', (d) =>
+        touch(d, courseId, (c) => {
+          if (c.events?.[studentId]) c.events[studentId] = c.events[studentId].filter((e) => e.id !== eventId)
         }),
       ),
 

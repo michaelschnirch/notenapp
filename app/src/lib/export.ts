@@ -1,9 +1,9 @@
 // Export der Notenliste als PDF und Excel, Notenspiegel als PDF (F19).
 // Die großen Bibliotheken werden erst beim Klick geladen, damit die App schnell startet.
-import { assessmentStats, categoryAverage, finalGrade, totalAverage } from './calc'
+import { assessmentStats, categoryAverage, eventCounts, finalGrade, studentSeries, totalAverage } from './calc'
 import { dateStamp, downloadFile } from './files'
 import { formatAverage, formatGrade, pointsToDecimalNote } from './grading'
-import type { Course } from './model'
+import { EVENT_LABELS, type Course, type EventKind } from './model'
 
 const deDate = (iso: string) => iso.split('-').reverse().join('.')
 const safe = (s: string) => s.replace(/[^\p{L}\p{N}_-]+/gu, '_')
@@ -236,4 +236,98 @@ export async function makeExcel(course: Course): Promise<ArrayBuffer> {
   }
   sp.getColumn(1).width = 22
   return (await wb.xlsx.writeBuffer()) as ArrayBuffer
+}
+
+/**
+ * Schülerübersicht als PDF fürs Elterngespräch (F20): Noten, Durchschnitte, Verlauf, Fehlzeiten.
+ * Private Notizen der Lehrkraft stehen bewusst nicht darin.
+ */
+export async function makeStudentPdf(course: Course, studentId: string) {
+  const s = course.students.find((x) => x.id === studentId)
+  if (!s) return null
+  const { jsPDF } = await import('jspdf')
+  const { autoTable } = await import('jspdf-autotable')
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' })
+  const sys = course.system
+  doc.setFontSize(16)
+  doc.text(`${s.firstName} ${s.lastName}`, 20, 22)
+  doc.setFontSize(10)
+  doc.setTextColor(90)
+  doc.text(`${title(course)} · Schuljahr ${course.schoolYear}, ${course.term}. Halbjahr · Stand ${new Date().toLocaleDateString('de-DE')}`, 20, 29)
+  doc.setTextColor(0)
+
+  const rows = course.assessments
+    .map((a) => ({ a, p: course.grades[a.id]?.[studentId]?.points }))
+    .sort((x, y) => x.a.date.localeCompare(y.a.date))
+    .map(({ a, p }) => [a.title, a.type, deDate(a.date), course.categories.find((c) => c.id === a.categoryId)?.name ?? '', `×${a.factor}`, p == null ? '–' : formatGrade(p, sys)])
+  autoTable(doc, {
+    head: [['Leistung', 'Art', 'Datum', 'Bereich', 'Gewicht', sys === 'punkte' ? 'Punkte' : 'Note']],
+    body: rows,
+    startY: 36,
+    theme: 'grid',
+    styles: { fontSize: 9, cellPadding: 1.8 },
+    headStyles: { fillColor: [47, 93, 138], textColor: 255 },
+    columnStyles: { 4: { halign: 'center' }, 5: { halign: 'center', fontStyle: 'bold' } },
+    margin: { left: 20, right: 20 },
+  })
+  const fg = finalGrade(course, studentId)
+  const counts = eventCounts(course, studentId)
+  let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
+  autoTable(doc, {
+    body: [
+      ...course.categories.map((c) => [`Ø ${c.name} (${c.weight} %)`, formatAverage(categoryAverage(course, studentId, c.id), sys)]),
+      ['Ø Gesamt', formatAverage(totalAverage(course, studentId), sys)],
+      [fg.overridden ? 'Zeugnisnote' : 'Vorschlag Zeugnisnote', fg.final === null ? '–' : formatGrade(fg.final, sys)],
+      ...(Object.keys(EVENT_LABELS) as EventKind[]).map((k) => [EVENT_LABELS[k], String(counts[k])]),
+    ],
+    startY: y,
+    theme: 'plain',
+    styles: { fontSize: 10, cellPadding: 1.4 },
+    columnStyles: { 0: { cellWidth: 70 }, 1: { halign: 'right', cellWidth: 25, fontStyle: 'bold' } },
+    margin: { left: 20 },
+  })
+  y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10
+
+  // Leistungsverlauf als Liniendiagramm
+  const series = studentSeries(course, studentId)
+  if (series.length >= 2) {
+    if (y > 200) {
+      doc.addPage()
+      y = 22
+    }
+    doc.setFontSize(11)
+    doc.text('Leistungsverlauf', 20, y)
+    const x0 = 32
+    const w = 150
+    const h = 50
+    const top = y + 5
+    const px = (i: number) => x0 + (i * w) / (series.length - 1)
+    const py = (p: number) => top + ((15 - p) * h) / 15
+    doc.setDrawColor(220)
+    doc.setFontSize(8)
+    doc.setTextColor(110)
+    for (const p of [0, 5, 10, 15]) {
+      doc.line(x0, py(p), x0 + w, py(p))
+      doc.text(formatGrade(p, sys), x0 - 3, py(p) + 1, { align: 'right' })
+    }
+    doc.setDrawColor(47, 93, 138)
+    doc.setLineWidth(0.6)
+    for (let i = 1; i < series.length; i++) doc.line(px(i - 1), py(series[i - 1].points), px(i), py(series[i].points))
+    doc.setFillColor(47, 93, 138)
+    series.forEach((p, i) => {
+      doc.circle(px(i), py(p.points), 1.1, 'F')
+      doc.text(deDate(p.date).slice(0, 6), px(i), top + h + 5, { align: 'center' })
+    })
+    doc.setLineWidth(0.2)
+    doc.setTextColor(0)
+  }
+  footer(doc)
+  return doc
+}
+
+export async function exportStudentPdf(course: Course, studentId: string) {
+  const doc = await makeStudentPdf(course, studentId)
+  const s = course.students.find((x) => x.id === studentId)
+  if (!doc || !s) return
+  downloadFile(`Schueleruebersicht_${safe(s.lastName)}_${safe(s.firstName)}_${fileBase(course)}.pdf`, doc.output('blob'))
 }

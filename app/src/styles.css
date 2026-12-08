@@ -1345,3 +1345,49 @@ th.cat-th {
   padding-left: 6px;
   padding-right: 6px;
 }
+
+/* Leistungsverlauf (F13) */
+.chart {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  display: block;
+}
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart-label {
+  font-size: 9px;
+  fill: var(--muted, #667085);
+}
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.chart-dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.event-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.event-counts button {
+  white-space: nowrap;
+}
+ul.notes li .x {
+  float: right;
+  border: none;
+  background: none;
+  color: var(--muted, #667085);
+  padding: 0 4px;
+}
+.profile-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

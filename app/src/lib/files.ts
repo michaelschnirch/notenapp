@@ -62,6 +62,12 @@ export function normalizeData(x: unknown): AppData | null {
     for (const [sid, o] of Object.entries(c.overrides))
       if (!o || !Number.isInteger(o.points) || o.points < 0 || o.points > 15) delete c.overrides[sid]
     c.studentNotes = c.studentNotes && typeof c.studentNotes === 'object' ? c.studentNotes : {}
+    c.events = c.events && typeof c.events === 'object' ? c.events : {}
+    for (const [sid, list] of Object.entries(c.events))
+      c.events[sid] = Array.isArray(list)
+        ? list.filter((e) => e && typeof e.id === 'string' && ['fehlt-e', 'fehlt-u', 'hausaufgabe'].includes(e.kind))
+        : []
+    c.archived = c.archived === true
     if (!Array.isArray(c.gradingKey) || c.gradingKey.length !== 16) c.gradingKey = [...DEFAULT_KEY]
     c.createdAt = Number(c.createdAt) || Date.now()
     c.updatedAt = Number(c.updatedAt) || c.createdAt
