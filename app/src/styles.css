@@ -1448,3 +1448,39 @@ ul.notes li .x {
 .archive-group summary {
   cursor: pointer;
 }
+
+/* Aufgabenpunkte (F8) */
+.tasks-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.task-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.task-row input[type='number'] {
+  width: 80px;
+}
+.task-table input {
+  width: 4.2em;
+  text-align: center;
+}
+.task-table td,
+.task-table th {
+  padding: 3px 5px;
+  text-align: center;
+  white-space: nowrap;
+}
+.task-table td.name {
+  text-align: left;
+}
+.task-table-wrap {
+  overflow: auto;
+  max-height: 60vh;
+}
+.task-table input.bad {
+  outline: 2px solid var(--danger);
+}

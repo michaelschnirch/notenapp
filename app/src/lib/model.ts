@@ -23,6 +23,13 @@ export interface Student {
   firstName: string
 }
 
+/** Aufgabe einer Klausur mit erreichbaren Punkten (Bewertungseinheiten, F8). */
+export interface Task {
+  id: string
+  name: string
+  max: number
+}
+
 export interface Assessment {
   id: string
   title: string
@@ -32,11 +39,15 @@ export interface Assessment {
   date: string
   /** Faktor innerhalb der Kategorie (z. B. Klausur 2, Test 1). */
   factor: number
+  /** Aufgaben mit Punkten (F8). Wenn gesetzt, ergibt sich die Note aus den Aufgabenpunkten über den Notenschlüssel. */
+  tasks?: Task[]
 }
 
 export interface Grade {
   points: number | null
   note?: string
+  /** Erreichte Punkte je Aufgabe (F8), taskId → Punkte */
+  taskPoints?: Record<string, number>
   /** Zeitpunkt der letzten Änderung (ms), wichtig für den späteren Sync. */
   updatedAt: number
 }

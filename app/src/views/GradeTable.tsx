@@ -10,6 +10,7 @@ interface Props {
   onOpenStudent: (id: string) => void
   onNewAssessment: () => void
   onEditCategories: () => void
+  onEnterTasks: (assessmentId: string) => void
 }
 
 const TYPE_SHORT: Record<string, string> = {
@@ -29,7 +30,7 @@ function focusCell(r: number, c: number) {
 }
 
 /** Notentabelle wie in Excel (B1, B2): Schüler als Zeilen, Leistungen als Spalten, Durchschnitte rechts. */
-export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAssessment, onEditCategories }: Props) {
+export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAssessment, onEditCategories, onEnterTasks }: Props) {
   const colorCoding = useStore((s) => s.data.settings.colorCoding)
   const moveAssessment = useStore((s) => s.moveAssessment)
   const setGradeNote = useStore((s) => s.setGradeNote)
@@ -122,6 +123,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                       c={c}
                       colorCoding={colorCoding}
                       onFocus={() => setSel({ a: a.id, s: s.id })}
+                      onOpenTasks={() => onEnterTasks(a.id)}
                     />
                   ))}
                   <td className="add-col" />
@@ -154,6 +156,11 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
               {selG?.points != null &&
                 ` · ${sys === 'punkte' ? `${formatGrade(selG.points, 'punkte')} P. (${pointsToNote(selG.points)})` : pointsToNote(selG.points)}`}
             </span>
+            {selA.tasks?.length ? (
+              <button className="secondary small" onClick={() => onEnterTasks(selA.id)}>
+                Aufgabenpunkte {course.archived ? 'ansehen' : 'eintragen'}
+              </button>
+            ) : null}
             <NoteInput
               key={sel!.a + sel!.s}
               readOnly={course.archived}
@@ -194,9 +201,10 @@ interface CellProps {
   c: number
   colorCoding: boolean
   onFocus: () => void
+  onOpenTasks?: () => void
 }
 
-function GradeCell({ course, a, s, r, c, colorCoding, onFocus }: CellProps) {
+function GradeCell({ course, a, s, r, c, colorCoding, onFocus, onOpenTasks }: CellProps) {
   const setGrade = useStore((st) => st.setGrade)
   const g = course.grades[a.id]?.[s.id]
   const shown = formatGrade(g?.points, course.system)
@@ -232,7 +240,8 @@ function GradeCell({ course, a, s, r, c, colorCoding, onFocus }: CellProps) {
         autoComplete="off"
         aria-label={`${s.lastName}, ${s.firstName}: ${a.title}`}
         value={draft}
-        readOnly={course.archived}
+        readOnly={course.archived || !!a.tasks?.length}
+        title={a.tasks?.length ? 'Note aus Aufgabenpunkten. Enter öffnet die Eingabe.' : undefined}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={(e) => {
           focused.current = true
@@ -248,7 +257,10 @@ function GradeCell({ course, a, s, r, c, colorCoding, onFocus }: CellProps) {
           const atStart = el.selectionStart === 0 && el.selectionEnd === 0
           const atEnd = el.selectionStart === el.value.length
           const allSel = el.selectionStart === 0 && el.selectionEnd === el.value.length
-          if (e.key === 'Enter' || e.key === 'ArrowDown') {
+          if (e.key === 'Enter' && a.tasks?.length && !course.archived && onOpenTasks) {
+            e.preventDefault()
+            onOpenTasks()
+          } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
             e.preventDefault()
             commit()
             focusCell(e.shiftKey && e.key === 'Enter' ? r - 1 : r + 1, c)

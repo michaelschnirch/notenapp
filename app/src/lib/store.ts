@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_KEY, deNumber, pointsToNote } from './grading'
+import { DEFAULT_KEY, deNumber, pointsFromTasks, pointsToNote } from './grading'
 import { sortStudents } from './calc'
 import type { ParsedName } from './importStudents'
 import {
@@ -90,6 +90,8 @@ interface State {
   setCategories: (courseId: string, categories: Category[]) => void
 
   setGrade: (courseId: string, assessmentId: string, studentId: string, points: number | null, label?: string) => void
+  /** Aufgabenpunkte eintragen (F8); die Note wird daraus berechnet. value null = leeren. */
+  setTaskPoints: (courseId: string, assessmentId: string, studentId: string, taskId: string, value: number | null) => void
   setGradeNote: (courseId: string, assessmentId: string, studentId: string, note: string) => void
   setOverride: (courseId: string, studentId: string, o: Override | null) => void
   addStudentNote: (courseId: string, studentId: string, text: string) => void
@@ -105,6 +107,21 @@ interface State {
 }
 
 type Mut = (d: AppData) => void
+
+/** Noten einer Klausur mit Aufgaben neu berechnen (nach Änderung von Aufgaben oder Notenschlüssel). */
+function recomputeTasks(c: Course, assessmentId?: string) {
+  for (const a of c.assessments) {
+    if (!a.tasks?.length || (assessmentId && a.id !== assessmentId)) continue
+    for (const g of Object.values(c.grades[a.id] ?? {})) {
+      if (!g.taskPoints) continue
+      const p = pointsFromTasks(a, g.taskPoints, c.gradingKey)
+      if (p !== g.points) {
+        g.points = p
+        g.updatedAt = Date.now()
+      }
+    }
+  }
+}
 
 export const useStore = create<State>((set, get) => {
   /** Ändert die Daten unveränderlich (Kopie) und merkt sich den alten Stand fürs Rückgängigmachen. */
@@ -176,7 +193,13 @@ export const useStore = create<State>((set, get) => {
       })
       return id
     },
-    updateCourse: (id, patch) => change(null, (d) => touch(d, id, (c) => Object.assign(c, patch))),
+    updateCourse: (id, patch) =>
+      change(null, (d) =>
+        touch(d, id, (c) => {
+          Object.assign(c, patch)
+          if (patch.gradingKey) recomputeTasks(c)
+        }),
+      ),
     setArchived: (id, archived) =>
       change(archived ? 'Kurs archiviert' : 'Kurs aus dem Archiv geholt', (d) => touch(d, id, (c) => (c.archived = archived), true)),
     copyCourse: (sourceId, opts) => {
@@ -258,6 +281,7 @@ export const useStore = create<State>((set, get) => {
         touch(d, courseId, (c) => {
           const a = c.assessments.find((x) => x.id === id)
           if (a) Object.assign(a, patch)
+          if (patch.tasks) recomputeTasks(c, id)
         }),
       ),
     removeAssessment: (courseId, id) =>
@@ -294,6 +318,21 @@ export const useStore = create<State>((set, get) => {
         }),
       )
     },
+    setTaskPoints: (courseId, assessmentId, studentId, taskId, value) =>
+      change('Aufgabenpunkte geändert', (d) =>
+        touch(d, courseId, (c) => {
+          const a = c.assessments.find((x) => x.id === assessmentId)
+          if (!a) return
+          const col = (c.grades[assessmentId] ??= {})
+          const g = (col[studentId] ??= { points: null, updatedAt: Date.now() })
+          const tp = { ...(g.taskPoints ?? {}) }
+          if (value === null) delete tp[taskId]
+          else tp[taskId] = value
+          g.taskPoints = tp
+          g.points = pointsFromTasks(a, tp, c.gradingKey)
+          g.updatedAt = Date.now()
+        }),
+      ),
     setGradeNote: (courseId, assessmentId, studentId, note) =>
       change(null, (d) =>
         touch(d, courseId, (c) => {

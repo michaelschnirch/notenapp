@@ -15,6 +15,7 @@ import { CategoryDialog } from './views/CategoryDialog'
 import { SyncBadge, SyncSection } from './views/SyncSection'
 import { SettingsView } from './views/SettingsView'
 import { StudentDialog } from './views/StudentDialog'
+import { TaskEntryDialog } from './views/TaskEntryDialog'
 
 function useIsMobile() {
   const q = '(max-width: 760px)'
@@ -244,6 +245,7 @@ type DialogState =
   | { kind: 'students' }
   | { kind: 'export' }
   | { kind: 'categories'; addNew: boolean }
+  | { kind: 'tasks'; id: string }
   | null
 
 function CourseView({
@@ -347,8 +349,12 @@ function CourseView({
         onOpenStudent={(id) => setDialog({ kind: 'student', id })}
         onNewAssessment={() => setDialog({ kind: 'assessment', id: null })}
         onEditCategories={() => !course.archived && setDialog({ kind: 'categories', addNew: false })}
+        onEnterTasks={(id) => setDialog({ kind: 'tasks', id })}
       />
-      {dialog?.kind === 'assessment' && <AssessmentDialog course={course} id={dialog.id} onClose={close} />}
+      {dialog?.kind === 'assessment' && (
+        <AssessmentDialog course={course} id={dialog.id} onClose={close} onEnterTasks={(id) => setDialog({ kind: 'tasks', id })} />
+      )}
+      {dialog?.kind === 'tasks' && <TaskEntryDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'student' && <StudentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'settings' && <CourseSettings course={course} onClose={close} />}
       {dialog?.kind === 'categories' && <CategoryDialog course={course} addNew={dialog.addNew} onClose={close} />}

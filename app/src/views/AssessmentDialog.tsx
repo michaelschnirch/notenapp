@@ -3,7 +3,7 @@ import { Dialog } from '../components/Dialog'
 import { assessmentStats } from '../lib/calc'
 import { exportSpiegelPdf } from '../lib/export'
 import { formatAverage, formatGrade } from '../lib/grading'
-import { ASSESSMENT_TYPES, newId, type AssessmentType, type Course } from '../lib/model'
+import { ASSESSMENT_TYPES, newId, type AssessmentType, type Course, type Task } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
 
 const DEFAULT_FACTOR: Record<AssessmentType, number> = {
@@ -15,7 +15,18 @@ const DEFAULT_FACTOR: Record<AssessmentType, number> = {
 }
 
 /** Leistung anlegen oder bearbeiten (F6, F7) mit Notenspiegel (F12). */
-export function AssessmentDialog({ course, id, onClose }: { course: Course; id: string | null; onClose: () => void }) {
+export function AssessmentDialog({
+  course,
+  id,
+  onClose,
+  onEnterTasks,
+}: {
+  course: Course
+  id: string | null
+  onClose: () => void
+  /** Öffnet die Eingabe der Aufgabenpunkte (F8) */
+  onEnterTasks?: (assessmentId: string) => void
+}) {
   const add = useStore((s) => s.addAssessment)
   const update = useStore((s) => s.updateAssessment)
   const remove = useStore((s) => s.removeAssessment)
@@ -34,6 +45,9 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
   const setCategories = useStore((s) => s.setCategories)
   const [newCat, setNewCat] = useState<string | null>(null)
   const [newCatWeight, setNewCatWeight] = useState(20)
+  const [tasks, setTasks] = useState<Task[]>(existing?.tasks ?? [])
+  const [useTasks, setUseTasks] = useState((existing?.tasks?.length ?? 0) > 0)
+  const ro = !!course.archived
 
   const changeType = (t: AssessmentType) => {
     setType(t)
@@ -45,10 +59,14 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
 
   const save = () => {
     const n = course.assessments.filter((a) => a.type === type).length + 1
-    const data = { title: title.trim() || `${type} ${n}`, type, categoryId, date, factor: Math.max(0, factor) }
+    const cleanTasks = useTasks ? tasks.filter((t) => t.max > 0).map((t, i) => ({ ...t, name: t.name.trim() || `Aufgabe ${i + 1}` })) : []
+    const data = { title: title.trim() || `${type} ${n}`, type, categoryId, date, factor: Math.max(0, factor), tasks: cleanTasks.length ? cleanTasks : undefined }
+    let aid = existing?.id
     if (existing) update(course.id, existing.id, data)
-    else add(course.id, data)
+    else aid = add(course.id, data)
     onClose()
+    // Neue Aufgaben angelegt: gleich zur Punkteeingabe
+    if (aid && cleanTasks.length && !existing?.tasks?.length) onEnterTasks?.(aid)
   }
 
   const st = existing ? assessmentStats(course, existing.id) : null
@@ -71,6 +89,17 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
               Löschen
             </button>
           )}
+          {existing?.tasks?.length && onEnterTasks ? (
+            <button
+              className="secondary"
+              onClick={() => {
+                onClose()
+                onEnterTasks(existing.id)
+              }}
+            >
+              Aufgabenpunkte {ro ? 'ansehen' : 'eintragen'}
+            </button>
+          ) : null}
           {existing && (
             <button className="secondary" onClick={() => void exportSpiegelPdf(course, existing.id)}>
               Notenspiegel drucken
@@ -153,6 +182,61 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
           <input type="number" min={0} step={0.5} value={factor} onChange={(e) => setFactor(Number(e.target.value))} />
         </label>
       </div>
+
+      <section>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={useTasks}
+            disabled={ro}
+            onChange={(e) => {
+              setUseTasks(e.target.checked)
+              if (e.target.checked && tasks.length === 0)
+                setTasks([1, 2, 3].map((i) => ({ id: newId(), name: `Aufgabe ${i}`, max: 10 })))
+            }}
+          />
+          Mit Aufgabenpunkten (Note wird über den Notenschlüssel berechnet)
+        </label>
+        {useTasks && (
+          <div className="tasks-edit">
+            {tasks.map((t, i) => (
+              <div key={t.id} className="task-row">
+                <input
+                  aria-label="Aufgabe"
+                  value={t.name}
+                  disabled={ro}
+                  onChange={(e) => setTasks(tasks.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
+                />
+                <input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  aria-label="Höchstpunktzahl"
+                  value={t.max}
+                  disabled={ro}
+                  onChange={(e) => setTasks(tasks.map((x, j) => (j === i ? { ...x, max: Number(e.target.value) } : x)))}
+                />
+                <span className="hint">P.</span>
+                {!ro && (
+                  <button className="link" aria-label="Aufgabe entfernen" onClick={() => setTasks(tasks.filter((_, j) => j !== i))}>
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))}
+            <div className="task-row">
+              {!ro && (
+                <button className="link" onClick={() => setTasks([...tasks, { id: newId(), name: `Aufgabe ${tasks.length + 1}`, max: 10 }])}>
+                  + Aufgabe
+                </button>
+              )}
+              <span className="hint">
+                zusammen {tasks.reduce((m, t) => m + Math.max(0, t.max || 0), 0).toLocaleString('de-DE')} Punkte
+              </span>
+            </div>
+          </div>
+        )}
+      </section>
 
       {st && (
         <section className="spiegel">

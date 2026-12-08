@@ -1,4 +1,4 @@
-import type { GradingKey, GradingSystem } from './model'
+import type { Assessment, GradingKey, GradingSystem } from './model'
 
 /**
  * Standard-Notenschlüssel der Oberstufe (Mindestprozent je Punktzahl).
@@ -113,4 +113,20 @@ export function gradeLevel(points: number | null | undefined): 'gut' | 'mittel' 
   if (points >= 10) return 'gut'
   if (points >= 5) return 'mittel'
   return 'schwach'
+}
+
+/** Summe und Höchstpunktzahl der Aufgabenpunkte; null, wenn noch nichts eingetragen ist (F8). */
+export function taskSum(a: Assessment, taskPoints: Record<string, number> | undefined): { sum: number; max: number } | null {
+  const tasks = a.tasks ?? []
+  const max = tasks.reduce((m, t) => m + Math.max(0, t.max), 0)
+  if (!taskPoints || !tasks.some((t) => typeof taskPoints[t.id] === 'number')) return null
+  const sum = tasks.reduce((m, t) => m + (taskPoints[t.id] ?? 0), 0)
+  return { sum, max }
+}
+
+/** Note (Punkte 0–15) aus Aufgabenpunkten über den Notenschlüssel des Kurses (F8). */
+export function pointsFromTasks(a: Assessment, taskPoints: Record<string, number> | undefined, key: GradingKey = DEFAULT_KEY): number | null {
+  const t = taskSum(a, taskPoints)
+  if (!t || t.max <= 0) return null
+  return percentToPoints((t.sum / t.max) * 100 + 1e-9, key)
 }
