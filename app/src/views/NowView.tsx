@@ -10,7 +10,9 @@ type Mode = 'start' | 'oral' | 'note' | 'event'
  * Mündliche Note in drei Tipps: Aktion → Schüler → Punkte.
  */
 export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void; onNewCourse: () => void }) {
-  const courses = useStore((s) => s.data.courses)
+  const allCourses = useStore((s) => s.data.courses)
+  // Im Unterricht nur aktuelle Kurse, archivierte sind nur lesbar (F22)
+  const courses = allCourses.filter((c) => !c.archived)
   const lastId = useStore((s) => s.data.settings.lastCourseId)
   const updateSettings = useStore((s) => s.updateSettings)
   const quickOral = useStore((s) => s.quickOral)

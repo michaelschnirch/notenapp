@@ -59,7 +59,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                   <th
                     key={a.id}
                     className={`acol ${dragOver === i ? 'drop' : ''} ${sel?.a === a.id ? 'col-sel' : ''}`}
-                    draggable
+                    draggable={!course.archived}
                     onDragStart={() => setDragFrom(i)}
                     onDragOver={(e) => {
                       e.preventDefault()
@@ -83,9 +83,11 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                 )
               })}
               <th className="add-col">
-                <button className="add-btn" onClick={onNewAssessment} title="Neue Leistung" aria-label="Neue Leistung">
-                  +
-                </button>
+                {!course.archived && (
+                  <button className="add-btn" onClick={onNewAssessment} title="Neue Leistung" aria-label="Neue Leistung">
+                    +
+                  </button>
+                )}
               </th>
               {course.categories.map((c) => (
                 <th key={c.id} className="sum cat-th">
@@ -154,6 +156,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
             </span>
             <NoteInput
               key={sel!.a + sel!.s}
+              readOnly={course.archived}
               value={selG?.note ?? ''}
               onSave={(t) => setGradeNote(course.id, selA.id, selS.id, t)}
             />
@@ -168,11 +171,12 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   )
 }
 
-function NoteInput({ value, onSave }: { value: string; onSave: (t: string) => void }) {
+function NoteInput({ value, onSave, readOnly }: { value: string; onSave: (t: string) => void; readOnly?: boolean }) {
   const [v, setV] = useState(value)
   return (
     <input
       className="note-input"
+      readOnly={readOnly}
       placeholder="Notiz zur Note …"
       value={v}
       onChange={(e) => setV(e.target.value)}
@@ -228,6 +232,7 @@ function GradeCell({ course, a, s, r, c, colorCoding, onFocus }: CellProps) {
         autoComplete="off"
         aria-label={`${s.lastName}, ${s.firstName}: ${a.title}`}
         value={draft}
+        readOnly={course.archived}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={(e) => {
           focused.current = true

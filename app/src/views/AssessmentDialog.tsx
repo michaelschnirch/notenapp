@@ -60,7 +60,7 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
       onClose={onClose}
       footer={
         <>
-          {existing && (
+          {existing && !course.archived && (
             <button
               className="danger-link"
               onClick={() => {
@@ -78,11 +78,13 @@ export function AssessmentDialog({ course, id, onClose }: { course: Course; id: 
           )}
           <span className="spacer" />
           <button className="secondary" onClick={onClose}>
-            Abbrechen
+            {course.archived ? 'Schließen' : 'Abbrechen'}
           </button>
-          <button className="primary" onClick={save}>
-            Speichern
-          </button>
+          {!course.archived && (
+            <button className="primary" onClick={save}>
+              Speichern
+            </button>
+          )}
         </>
       }
     >

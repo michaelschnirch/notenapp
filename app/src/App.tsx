@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { GlobalSearch, type SearchHit } from './components/GlobalSearch'
 import { UndoToast } from './components/UndoToast'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { createDemoCourse } from './lib/demo'
@@ -49,6 +50,24 @@ function Main() {
   const [tab, setTab] = useState<Tab>('jetzt')
   const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState(false)
+  /** Was nach einem Suchtreffer im Kurs geöffnet werden soll */
+  const [jump, setJump] = useState<{ kind: 'student' | 'assessment'; id: string; n: number } | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+
+  // Strg/⌘+K bzw. Strg/⌘+F: Suche (B3, F21)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      const k = e.key.toLowerCase()
+      if ((k === 'k' || k === 'f') && searchRef.current) {
+        e.preventDefault()
+        searchRef.current.focus()
+        searchRef.current.select()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     const root = document.documentElement
@@ -95,6 +114,11 @@ function Main() {
 
   const current = courses.find((c) => c.id === settings.lastCourseId) ?? courses[0]
   const select = (id: string) => updateSettings({ lastCourseId: id })
+  const onSearchPick = (h: SearchHit) => {
+    select(h.courseId)
+    setTab('kurse')
+    setJump(h.kind === 'kurs' || !h.id ? null : { kind: h.kind === 'schueler' ? 'student' : 'assessment', id: h.id, n: Date.now() })
+  }
 
   if (mobile) {
     return (
@@ -111,6 +135,7 @@ function Main() {
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} · {c.schoolYear} HJ {c.term}
+                      {c.archived ? ' · Archiv' : ''}
                     </option>
                   ))}
                 </select>
@@ -144,7 +169,9 @@ function Main() {
 
   // Gruppiert nach Schuljahr und Halbjahr
   const groups = new Map<string, typeof courses>()
+  const archived = courses.filter((c) => c.archived)
   for (const c of courses) {
+    if (c.archived) continue
     const k = `${c.schoolYear} · ${c.term}. Halbjahr`
     groups.set(k, [...(groups.get(k) ?? []), c])
   }
@@ -153,6 +180,7 @@ function Main() {
     <div className="app desktop">
       <aside className="sidebar">
         <div className="brand">Notenapp</div>
+        <GlobalSearch ref={searchRef} courses={courses} onPick={onSearchPick} />
         <nav>
           {[...groups].map(([k, list]) => (
             <div key={k} className="group">
@@ -172,6 +200,26 @@ function Main() {
               ))}
             </div>
           ))}
+          {archived.length > 0 && (
+            <details className="group archive-group" open={!!current.archived}>
+              <summary className="group-title">🗄 Archiv ({archived.length})</summary>
+              {archived.map((c) => (
+                <button
+                  key={c.id}
+                  className={tab === 'kurse' && c.id === current.id ? 'nav-item on' : 'nav-item'}
+                  onClick={() => {
+                    select(c.id)
+                    setTab('kurse')
+                  }}
+                >
+                  <span>{c.name}</span>
+                  <span className="sub">
+                    {c.schoolYear} · HJ {c.term}
+                  </span>
+                </button>
+              ))}
+            </details>
+          )}
         </nav>
         <SyncBadge onClick={() => setTab('einstellungen')} />
         <button className="secondary" onClick={() => setCreating(true)}>
@@ -181,17 +229,61 @@ function Main() {
           ⚙ Einstellungen
         </button>
       </aside>
-      <main>{tab === 'einstellungen' ? <SettingsView /> : <CourseView courseId={current.id} onNewCourse={() => setCreating(true)} />}</main>
+      <main>
+        {tab === 'einstellungen' ? <SettingsView /> : <CourseView courseId={current.id} onNewCourse={() => setCreating(true)} jump={jump} shortcuts />}
+      </main>
       <UndoToast />
     </div>
   )
 }
 
-function CourseView({ courseId }: { courseId: string; onNewCourse: () => void }) {
+type DialogState =
+  | { kind: 'assessment'; id: string | null }
+  | { kind: 'student'; id: string }
+  | { kind: 'settings' }
+  | { kind: 'students' }
+  | { kind: 'export' }
+  | { kind: 'categories'; addNew: boolean }
+  | null
+
+function CourseView({
+  courseId,
+  jump,
+  shortcuts,
+}: {
+  courseId: string
+  onNewCourse: () => void
+  jump?: { kind: 'student' | 'assessment'; id: string; n: number } | null
+  /** Tastaturkürzel am Computer (B3) */
+  shortcuts?: boolean
+}) {
   const course = useStore((s) => s.data.courses.find((c) => c.id === courseId))
-  const [dialog, setDialog] = useState<
-    { kind: 'assessment'; id: string | null } | { kind: 'student'; id: string } | { kind: 'settings' } | { kind: 'students' } | { kind: 'export' } | { kind: 'categories'; addNew: boolean } | null
-  >(null)
+  const [dialog, setDialog] = useState<DialogState>(null)
+  const archived = !!course?.archived
+
+  // Suchtreffer öffnen
+  useEffect(() => {
+    if (jump) setDialog(jump.kind === 'student' ? { kind: 'student', id: jump.id } : { kind: 'assessment', id: jump.id })
+  }, [jump])
+
+  // Strg/⌘+L neue Leistung, Strg/⌘+E Export (B3)
+  useEffect(() => {
+    if (!shortcuts) return
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      const k = e.key.toLowerCase()
+      if (k === 'l' && !archived) {
+        e.preventDefault()
+        setDialog({ kind: 'assessment', id: null })
+      } else if (k === 'e') {
+        e.preventDefault()
+        setDialog({ kind: 'export' })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shortcuts, archived])
+
   if (!course) return null
   const close = () => setDialog(null)
   return (
@@ -201,30 +293,47 @@ function CourseView({ courseId }: { courseId: string; onNewCourse: () => void })
           <h1>{course.name}</h1>
           <p className="hint">
             {course.subject} · {course.schoolYear} · {course.term}. Halbjahr · {course.students.length} Schüler ·{' '}
-            <button className="link" onClick={() => setDialog({ kind: 'categories', addNew: false })} title="Kategorien und Gewichtung ändern">
+            <button
+              className="link"
+              disabled={course.archived}
+              onClick={() => setDialog({ kind: 'categories', addNew: false })}
+              title="Kategorien und Gewichtung ändern"
+            >
               {course.categories.map((c) => `${c.name} ${c.weight} %`).join(' · ')}
             </button>
           </p>
         </div>
         <div className="toolbar">
-          <button className="primary" onClick={() => setDialog({ kind: 'assessment', id: null })}>
-            + Leistung
-          </button>
-          <button className="secondary" onClick={() => setDialog({ kind: 'categories', addNew: true })}>
-            + Kategorie
-          </button>
-          <button className="secondary" onClick={() => setDialog({ kind: 'students' })}>
-            + Schüler
-          </button>
+          {!course.archived && (
+            <>
+              <button className="primary" onClick={() => setDialog({ kind: 'assessment', id: null })} title="Neue Leistung (Strg+L)">
+                + Leistung
+              </button>
+              <button className="secondary" onClick={() => setDialog({ kind: 'categories', addNew: true })}>
+                + Kategorie
+              </button>
+              <button className="secondary" onClick={() => setDialog({ kind: 'students' })}>
+                + Schüler
+              </button>
+            </>
+          )}
           <button className="secondary" onClick={() => setDialog({ kind: 'settings' })} aria-label="Kurs-Einstellungen">
             ⚙ Kurs
           </button>
-          <button className="secondary" onClick={() => setDialog({ kind: 'export' })}>
+          <button className="secondary" onClick={() => setDialog({ kind: 'export' })} title="Exportieren (Strg+E)">
             ⤓ Export
           </button>
         </div>
       </header>
-      {course.assessments.length === 0 && course.students.length > 0 && (
+      {course.archived && (
+        <div className="archived-banner" role="status">
+          🗄 Archiviert: nur lesbar.{' '}
+          <button className="link" onClick={() => setDialog({ kind: 'settings' })}>
+            Aus dem Archiv holen …
+          </button>
+        </div>
+      )}
+      {course.assessments.length === 0 && course.students.length > 0 && !course.archived && (
         <div className="empty">
           <strong>Noch keine Leistungen.</strong> Lege eine Klausur, einen Test oder eine mündliche Note an.{' '}
           <button className="primary small" onClick={() => setDialog({ kind: 'assessment', id: null })}>
@@ -237,7 +346,7 @@ function CourseView({ courseId }: { courseId: string; onNewCourse: () => void })
         onEditAssessment={(id) => setDialog({ kind: 'assessment', id })}
         onOpenStudent={(id) => setDialog({ kind: 'student', id })}
         onNewAssessment={() => setDialog({ kind: 'assessment', id: null })}
-        onEditCategories={() => setDialog({ kind: 'categories', addNew: false })}
+        onEditCategories={() => !course.archived && setDialog({ kind: 'categories', addNew: false })}
       />
       {dialog?.kind === 'assessment' && <AssessmentDialog course={course} id={dialog.id} onClose={close} />}
       {dialog?.kind === 'student' && <StudentDialog course={course} id={dialog.id} onClose={close} />}

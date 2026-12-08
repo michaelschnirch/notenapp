@@ -27,7 +27,7 @@ export function buildGradeTable(course: Course, numeric = false): ExportTable {
     'Nr.',
     'Name',
     'Vorname',
-    ...course.assessments.map((a) => `${a.title} (${deDate(a.date)}, ×${a.factor})`),
+    ...course.assessments.map((a) => `${a.title} (${a.date ? deDate(a.date) + ', ' : ''}×${a.factor})`),
     ...course.categories.map((c) => `Ø ${c.name} (${c.weight} %)`),
     'Ø Gesamt',
     'Zeugnis',

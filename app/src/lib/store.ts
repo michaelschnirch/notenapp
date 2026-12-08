@@ -35,6 +35,25 @@ export const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+export interface CopyOptions {
+  name: string
+  schoolYear: string
+  term: 1 | 2
+  withStudents: boolean
+  withAssessments: boolean
+  /** alten Kurs gleich archivieren */
+  archiveSource?: boolean
+}
+
+/** Folgendes Halbjahr: 1. → 2. im selben Schuljahr, 2. → 1. im nächsten Schuljahr ("2026/27" → "2027/28"). */
+export function nextTerm(schoolYear: string, term: 1 | 2): { schoolYear: string; term: 1 | 2 } {
+  if (term === 1) return { schoolYear, term: 2 }
+  const m = /^(\d{4})/.exec(schoolYear)
+  if (!m) return { schoolYear, term: 1 }
+  const y = Number(m[1]) + 1
+  return { schoolYear: `${y}/${String(y + 1).slice(2)}`, term: 1 }
+}
+
 interface State {
   data: AppData
   loaded: boolean
@@ -55,6 +74,10 @@ interface State {
   addCourse: (c: Pick<Course, 'name' | 'subject' | 'schoolYear' | 'term'> & Partial<Course>, students?: ParsedName[]) => string
   updateCourse: (id: string, patch: Partial<Course>) => void
   deleteCourse: (id: string) => void
+  /** Kurs archivieren bzw. zurückholen (F22) */
+  setArchived: (id: string, archived: boolean) => void
+  /** Neuer Kurs aus einem bestehenden: Vorlage oder Schuljahres-/Halbjahreswechsel (F3) */
+  copyCourse: (sourceId: string, opts: CopyOptions) => string
 
   addStudents: (courseId: string, names: ParsedName[]) => void
   updateStudent: (courseId: string, studentId: string, patch: Partial<ParsedName>) => void
@@ -92,9 +115,10 @@ export const useStore = create<State>((set, get) => {
     set({ data: next, ...(label ? { undoData: prev, undoLabel: label } : {}) })
     scheduleSave(next)
   }
-  const touch = (d: AppData, courseId: string, fn: (c: Course) => void) => {
+  /** Ändert einen Kurs. Archivierte Kurse sind nur lesbar (F22), außer mit force. */
+  const touch = (d: AppData, courseId: string, fn: (c: Course) => void, force = false) => {
     const c = d.courses.find((x) => x.id === courseId)
-    if (!c) return
+    if (!c || (c.archived && !force)) return
     fn(c)
     c.updatedAt = Date.now()
   }
@@ -153,6 +177,50 @@ export const useStore = create<State>((set, get) => {
       return id
     },
     updateCourse: (id, patch) => change(null, (d) => touch(d, id, (c) => Object.assign(c, patch))),
+    setArchived: (id, archived) =>
+      change(archived ? 'Kurs archiviert' : 'Kurs aus dem Archiv geholt', (d) => touch(d, id, (c) => (c.archived = archived), true)),
+    copyCourse: (sourceId, opts) => {
+      const src = get().data.courses.find((c) => c.id === sourceId)
+      if (!src) return ''
+      const id = newId()
+      const now = Date.now()
+      change('Kurs angelegt', (d) => {
+        const catMap = new Map(src.categories.map((c) => [c.id, newId()]))
+        d.courses.push({
+          id,
+          name: opts.name,
+          subject: src.subject,
+          schoolYear: opts.schoolYear,
+          term: opts.term,
+          system: src.system,
+          rounding: src.rounding,
+          categories: src.categories.map((c) => ({ ...c, id: catMap.get(c.id)! })),
+          students: opts.withStudents ? src.students.map((s) => ({ ...s, id: newId() })) : [],
+          // Leistungsstruktur ohne Noten, ohne Tagesspalten für mündliche Schnellnoten
+          assessments: opts.withAssessments
+            ? src.assessments
+                .filter((a) => !/^Mündl\. \d/.test(a.title))
+                .map((a) => ({ ...a, id: newId(), categoryId: catMap.get(a.categoryId) ?? '', date: '' }))
+            : [],
+          grades: {},
+          overrides: {},
+          studentNotes: {},
+          events: {},
+          gradingKey: [...src.gradingKey],
+          createdAt: now,
+          updatedAt: now,
+        })
+        if (opts.archiveSource) {
+          const s = d.courses.find((c) => c.id === sourceId)
+          if (s) {
+            s.archived = true
+            s.updatedAt = now
+          }
+        }
+        d.settings.lastCourseId = id
+      })
+      return id
+    },
     deleteCourse: (id) =>
       change('Kurs gelöscht', (d) => {
         d.courses = d.courses.filter((c) => c.id !== id)
