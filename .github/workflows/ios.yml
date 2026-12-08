@@ -47,6 +47,19 @@ jobs:
           echo "APPLE_API_KEY_PATH=$KEYFILE" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx tauri ios init --ci
+      - name: App-Icon ins Xcode-Projekt übernehmen
+        # "tauri ios init" legt das Xcode-Projekt mit Platzhalter-Icons an.
+        # Danach erzeugt "tauri icon" die iPhone-Icons direkt in gen/apple.
+        # Apple verlangt Icons ohne Transparenz-Kanal, daher einmal über JPEG glätten.
+        run: |
+          npx tauri icon src-tauri/icons/app-icon.png
+          SET=src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset
+          cp -n src-tauri/icons/ios/*.png "$SET"/ || true
+          for f in "$SET"/*.png; do
+            sips -s format jpeg "$f" --out /tmp/icon.jpg >/dev/null
+            sips -s format png /tmp/icon.jpg --out "$f" >/dev/null
+          done
+          ls -l "$SET"
       - name: App bauen und signieren
         run: |
           npx tauri ios build --ci --export-method app-store-connect \
