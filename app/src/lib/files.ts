@@ -56,7 +56,7 @@ export function normalizeData(x: unknown): AppData | null {
     for (const col of Object.values(c.grades))
       for (const [sid, g] of Object.entries(col ?? {})) {
         const p = g?.points
-        if (p !== null && !(Number.isInteger(p) && p >= 0 && p <= 15)) delete col[sid]
+        if (p !== null && !(Number.isInteger(p * 2) && p >= 0 && p <= 15)) delete col[sid] // ganze und halbe Punkte
       }
     c.overrides = c.overrides && typeof c.overrides === 'object' ? c.overrides : {}
     for (const [sid, o] of Object.entries(c.overrides))

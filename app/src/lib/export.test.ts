@@ -20,3 +20,16 @@ describe('Export-Tabelle', () => {
     expect(buildGradeTable({ ...c, system: 'noten' })).toMatchObject({ rows: [[1, 'Adler', 'Anna', '2', '2,0', '2,0', '2+', 'Steigerung']] })
   })
 })
+
+describe('Daten laden', () => {
+  it('behält halbe Punkte und verwirft ungültige', async () => {
+    const { normalizeData } = await import('./files')
+    const d = normalizeData({
+      version: 1,
+      settings: {},
+      courses: [{ ...c, grades: { k1: { a: { points: 9.5, updatedAt: 0 }, b: { points: 9.3, updatedAt: 0 } } } }],
+    })
+    expect(d?.courses[0].grades.k1.a.points).toBe(9.5)
+    expect(d?.courses[0].grades.k1.b).toBeUndefined()
+  })
+})
