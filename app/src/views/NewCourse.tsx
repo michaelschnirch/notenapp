@@ -10,6 +10,11 @@ import { CategoryEditor } from '../components/CategoryEditor'
  */
 export function NewCourseForm({ onDone, onCancel }: { onDone: (id: string) => void; onCancel?: () => void }) {
   const addCourse = useStore((s) => s.addCourse)
+  const courses = useStore((s) => s.data.courses)
+  const [tplId, setTplId] = useState('')
+  const [catMap, setCatMap] = useState<Map<string, string>>(new Map())
+  const [withAssessments, setWithAssessments] = useState(true)
+  const tpl = courses.find((c) => c.id === tplId)
   const now = currentSchoolYear()
   const [name, setName] = useState('')
   const [subject, setSubject] = useState('')
@@ -26,11 +31,57 @@ export function NewCourseForm({ onDone, onCancel }: { onDone: (id: string) => vo
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
-    onDone(addCourse({ name: name.trim(), subject: subject.trim(), schoolYear, term, system, categories: cats.filter((c) => c.name.trim()) }, parsed))
+    const categories = cats.filter((c) => c.name.trim())
+    const extra = tpl
+      ? {
+          rounding: tpl.rounding,
+          gradingKey: [...tpl.gradingKey],
+          assessments: withAssessments
+            ? tpl.assessments
+                .filter((a) => !/^Mündl\. \d/.test(a.title))
+                .map((a) => {
+                  const cid = catMap.get(a.categoryId)
+                  return { ...a, id: newId(), date: '', categoryId: categories.some((c) => c.id === cid) ? cid! : (categories[0]?.id ?? '') }
+                })
+            : [],
+        }
+      : {}
+    onDone(addCourse({ name: name.trim(), subject: subject.trim(), schoolYear, term, system, categories, ...extra }, parsed))
+  }
+
+  /** Vorlage (F3): Fach, Notensystem, Kategorien und Leistungsspalten aus einem bestehenden Kurs. */
+  const pickTemplate = (id: string) => {
+    setTplId(id)
+    const t = courses.find((c) => c.id === id)
+    if (!t) return
+    const m = new Map(t.categories.map((c) => [c.id, newId()]))
+    setCatMap(m)
+    setSubject(t.subject)
+    setSystem(t.system)
+    setCats(t.categories.map((c) => ({ ...c, id: m.get(c.id)! })))
   }
 
   return (
     <form className="new-course" onSubmit={submit}>
+      {courses.length > 0 && (
+        <label>
+          Vorlage <span className="hint">übernimmt Fach, Notensystem, Gewichtung und Notenschlüssel</span>
+          <select value={tplId} onChange={(e) => pickTemplate(e.target.value)}>
+            <option value="">Ohne Vorlage</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} · {c.schoolYear} HJ {c.term}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {tpl && tpl.assessments.length > 0 && (
+        <label className="check">
+          <input type="checkbox" checked={withAssessments} onChange={(e) => setWithAssessments(e.target.checked)} />
+          Leistungen als leere Spalten übernehmen
+        </label>
+      )}
       <div className="grid2">
         <label>
           Kursname

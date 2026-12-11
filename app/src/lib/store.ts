@@ -1,13 +1,15 @@
 import { create } from 'zustand'
-import { DEFAULT_KEY, pointsToNote } from './grading'
+import { DEFAULT_KEY, deNumber, pointsFromTasks, pointsToNote } from './grading'
 import { sortStudents } from './calc'
 import type { ParsedName } from './importStudents'
 import {
   newId,
   type AppData,
   type Assessment,
+  EVENT_LABELS,
   type Category,
   type Course,
+  type EventKind,
   type Override,
   type Settings,
 } from './model'
@@ -33,6 +35,25 @@ export const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+export interface CopyOptions {
+  name: string
+  schoolYear: string
+  term: 1 | 2
+  withStudents: boolean
+  withAssessments: boolean
+  /** alten Kurs gleich archivieren */
+  archiveSource?: boolean
+}
+
+/** Folgendes Halbjahr: 1. → 2. im selben Schuljahr, 2. → 1. im nächsten Schuljahr ("2026/27" → "2027/28"). */
+export function nextTerm(schoolYear: string, term: 1 | 2): { schoolYear: string; term: 1 | 2 } {
+  if (term === 1) return { schoolYear, term: 2 }
+  const m = /^(\d{4})/.exec(schoolYear)
+  if (!m) return { schoolYear, term: 1 }
+  const y = Number(m[1]) + 1
+  return { schoolYear: `${y}/${String(y + 1).slice(2)}`, term: 1 }
+}
+
 interface State {
   data: AppData
   loaded: boolean
@@ -53,6 +74,10 @@ interface State {
   addCourse: (c: Pick<Course, 'name' | 'subject' | 'schoolYear' | 'term'> & Partial<Course>, students?: ParsedName[]) => string
   updateCourse: (id: string, patch: Partial<Course>) => void
   deleteCourse: (id: string) => void
+  /** Kurs archivieren bzw. zurückholen (F22) */
+  setArchived: (id: string, archived: boolean) => void
+  /** Neuer Kurs aus einem bestehenden: Vorlage oder Schuljahres-/Halbjahreswechsel (F3) */
+  copyCourse: (sourceId: string, opts: CopyOptions) => string
 
   addStudents: (courseId: string, names: ParsedName[]) => void
   updateStudent: (courseId: string, studentId: string, patch: Partial<ParsedName>) => void
@@ -65,9 +90,15 @@ interface State {
   setCategories: (courseId: string, categories: Category[]) => void
 
   setGrade: (courseId: string, assessmentId: string, studentId: string, points: number | null, label?: string) => void
+  /** Aufgabenpunkte eintragen (F8); die Note wird daraus berechnet. value null = leeren. */
+  setTaskPoints: (courseId: string, assessmentId: string, studentId: string, taskId: string, value: number | null) => void
   setGradeNote: (courseId: string, assessmentId: string, studentId: string, note: string) => void
   setOverride: (courseId: string, studentId: string, o: Override | null) => void
   addStudentNote: (courseId: string, studentId: string, text: string) => void
+  removeStudentNote: (courseId: string, studentId: string, noteId: string) => void
+  /** Fehlzeit oder fehlende Hausaufgabe eintragen (F16) */
+  addEvent: (courseId: string, studentId: string, kind: EventKind, date?: string) => void
+  removeEvent: (courseId: string, studentId: string, eventId: string) => void
 
   /** Mündliche Note im Unterricht (F15): landet in der Spalte "Mündlich" des heutigen Tages. */
   quickOral: (courseId: string, studentId: string, points: number) => void
@@ -76,6 +107,21 @@ interface State {
 }
 
 type Mut = (d: AppData) => void
+
+/** Noten einer Klausur mit Aufgaben neu berechnen (nach Änderung von Aufgaben oder Notenschlüssel). */
+function recomputeTasks(c: Course, assessmentId?: string) {
+  for (const a of c.assessments) {
+    if (!a.tasks?.length || (assessmentId && a.id !== assessmentId)) continue
+    for (const g of Object.values(c.grades[a.id] ?? {})) {
+      if (!g.taskPoints) continue
+      const p = pointsFromTasks(a, g.taskPoints, c.gradingKey)
+      if (p !== g.points) {
+        g.points = p
+        g.updatedAt = Date.now()
+      }
+    }
+  }
+}
 
 export const useStore = create<State>((set, get) => {
   /** Ändert die Daten unveränderlich (Kopie) und merkt sich den alten Stand fürs Rückgängigmachen. */
@@ -86,9 +132,10 @@ export const useStore = create<State>((set, get) => {
     set({ data: next, ...(label ? { undoData: prev, undoLabel: label } : {}) })
     scheduleSave(next)
   }
-  const touch = (d: AppData, courseId: string, fn: (c: Course) => void) => {
+  /** Ändert einen Kurs. Archivierte Kurse sind nur lesbar (F22), außer mit force. */
+  const touch = (d: AppData, courseId: string, fn: (c: Course) => void, force = false) => {
     const c = d.courses.find((x) => x.id === courseId)
-    if (!c) return
+    if (!c || (c.archived && !force)) return
     fn(c)
     c.updatedAt = Date.now()
   }
@@ -136,6 +183,7 @@ export const useStore = create<State>((set, get) => {
           grades: {},
           overrides: {},
           studentNotes: {},
+          events: {},
           gradingKey: [...DEFAULT_KEY],
           createdAt: now,
           updatedAt: now,
@@ -145,7 +193,57 @@ export const useStore = create<State>((set, get) => {
       })
       return id
     },
-    updateCourse: (id, patch) => change(null, (d) => touch(d, id, (c) => Object.assign(c, patch))),
+    updateCourse: (id, patch) =>
+      change(null, (d) =>
+        touch(d, id, (c) => {
+          Object.assign(c, patch)
+          if (patch.gradingKey) recomputeTasks(c)
+        }),
+      ),
+    setArchived: (id, archived) =>
+      change(archived ? 'Kurs archiviert' : 'Kurs aus dem Archiv geholt', (d) => touch(d, id, (c) => (c.archived = archived), true)),
+    copyCourse: (sourceId, opts) => {
+      const src = get().data.courses.find((c) => c.id === sourceId)
+      if (!src) return ''
+      const id = newId()
+      const now = Date.now()
+      change('Kurs angelegt', (d) => {
+        const catMap = new Map(src.categories.map((c) => [c.id, newId()]))
+        d.courses.push({
+          id,
+          name: opts.name,
+          subject: src.subject,
+          schoolYear: opts.schoolYear,
+          term: opts.term,
+          system: src.system,
+          rounding: src.rounding,
+          categories: src.categories.map((c) => ({ ...c, id: catMap.get(c.id)! })),
+          students: opts.withStudents ? src.students.map((s) => ({ ...s, id: newId() })) : [],
+          // Leistungsstruktur ohne Noten, ohne Tagesspalten für mündliche Schnellnoten
+          assessments: opts.withAssessments
+            ? src.assessments
+                .filter((a) => !/^Mündl\. \d/.test(a.title))
+                .map((a) => ({ ...a, id: newId(), categoryId: catMap.get(a.categoryId) ?? '', date: '' }))
+            : [],
+          grades: {},
+          overrides: {},
+          studentNotes: {},
+          events: {},
+          gradingKey: [...src.gradingKey],
+          createdAt: now,
+          updatedAt: now,
+        })
+        if (opts.archiveSource) {
+          const s = d.courses.find((c) => c.id === sourceId)
+          if (s) {
+            s.archived = true
+            s.updatedAt = now
+          }
+        }
+        d.settings.lastCourseId = id
+      })
+      return id
+    },
     deleteCourse: (id) =>
       change('Kurs gelöscht', (d) => {
         d.courses = d.courses.filter((c) => c.id !== id)
@@ -183,6 +281,7 @@ export const useStore = create<State>((set, get) => {
         touch(d, courseId, (c) => {
           const a = c.assessments.find((x) => x.id === id)
           if (a) Object.assign(a, patch)
+          if (patch.tasks) recomputeTasks(c, id)
         }),
       ),
     removeAssessment: (courseId, id) =>
@@ -219,6 +318,21 @@ export const useStore = create<State>((set, get) => {
         }),
       )
     },
+    setTaskPoints: (courseId, assessmentId, studentId, taskId, value) =>
+      change('Aufgabenpunkte geändert', (d) =>
+        touch(d, courseId, (c) => {
+          const a = c.assessments.find((x) => x.id === assessmentId)
+          if (!a) return
+          const col = (c.grades[assessmentId] ??= {})
+          const g = (col[studentId] ??= { points: null, updatedAt: Date.now() })
+          const tp = { ...(g.taskPoints ?? {}) }
+          if (value === null) delete tp[taskId]
+          else tp[taskId] = value
+          g.taskPoints = tp
+          g.points = pointsFromTasks(a, tp, c.gradingKey)
+          g.updatedAt = Date.now()
+        }),
+      ),
     setGradeNote: (courseId, assessmentId, studentId, note) =>
       change(null, (d) =>
         touch(d, courseId, (c) => {
@@ -240,6 +354,28 @@ export const useStore = create<State>((set, get) => {
         }),
       ),
 
+    removeStudentNote: (courseId, studentId, noteId) =>
+      change('Notiz gelöscht', (d) =>
+        touch(d, courseId, (c) => {
+          c.studentNotes[studentId] = (c.studentNotes[studentId] ?? []).filter((n) => n.id !== noteId)
+        }),
+      ),
+    addEvent: (courseId, studentId, kind, date = todayIso()) => {
+      const c = get().data.courses.find((x) => x.id === courseId)
+      const st = c?.students.find((x) => x.id === studentId)
+      change(`${st?.firstName ?? 'Schüler'}: ${EVENT_LABELS[kind]}`, (d) =>
+        touch(d, courseId, (cc) => {
+          ;((cc.events ??= {})[studentId] ??= []).push({ id: newId(), date, kind })
+        }),
+      )
+    },
+    removeEvent: (courseId, studentId, eventId) =>
+      change('Eintrag gelöscht', (d) =>
+        touch(d, courseId, (c) => {
+          if (c.events?.[studentId]) c.events[studentId] = c.events[studentId].filter((e) => e.id !== eventId)
+        }),
+      ),
+
     quickOral: (courseId, studentId, points) => {
       const c = get().data.courses.find((x) => x.id === courseId)
       if (!c) return
@@ -247,7 +383,7 @@ export const useStore = create<State>((set, get) => {
       let a = c.assessments.find((x) => x.type === 'Mündlich' && x.date === date)
       const oralCat = c.categories.find((x) => /münd/i.test(x.name)) ?? c.categories[c.categories.length - 1]
       const st = c.students.find((x) => x.id === studentId)
-      const shown = c.system === 'noten' ? pointsToNote(points) : `${points} P.`
+      const shown = c.system === 'noten' ? pointsToNote(points) : `${deNumber(points)} P.`
       change(`${st?.firstName ?? 'Note'}: ${shown} gespeichert`, (d) =>
         touch(d, courseId, (cc) => {
           let id = a?.id

@@ -1,5 +1,6 @@
 // Datenmodell der Notenapp. Alle Noten werden intern als Punkte 0–15 gespeichert,
 // auch in Kursen mit Notensystem 1–6 (dort wird nur anders angezeigt und eingegeben).
+// Halbe Punkte (z. B. 9,5 = Note 2,5) sind erlaubt; Zeugnisnoten bleiben ganze Punkte.
 
 export type GradingSystem = 'punkte' | 'noten'
 
@@ -22,6 +23,13 @@ export interface Student {
   firstName: string
 }
 
+/** Aufgabe einer Klausur mit erreichbaren Punkten (Bewertungseinheiten, F8). */
+export interface Task {
+  id: string
+  name: string
+  max: number
+}
+
 export interface Assessment {
   id: string
   title: string
@@ -31,11 +39,15 @@ export interface Assessment {
   date: string
   /** Faktor innerhalb der Kategorie (z. B. Klausur 2, Test 1). */
   factor: number
+  /** Aufgaben mit Punkten (F8). Wenn gesetzt, ergibt sich die Note aus den Aufgabenpunkten über den Notenschlüssel. */
+  tasks?: Task[]
 }
 
 export interface Grade {
   points: number | null
   note?: string
+  /** Erreichte Punkte je Aufgabe (F8), taskId → Punkte */
+  taskPoints?: Record<string, number>
   /** Zeitpunkt der letzten Änderung (ms), wichtig für den späteren Sync. */
   updatedAt: number
 }
@@ -44,6 +56,20 @@ export interface StudentNote {
   id: string
   date: string
   text: string
+}
+
+/** Fehlzeit oder fehlende Hausaufgabe (F16). */
+export type EventKind = 'fehlt-e' | 'fehlt-u' | 'hausaufgabe'
+export const EVENT_LABELS: Record<EventKind, string> = {
+  'fehlt-e': 'Fehlt entschuldigt',
+  'fehlt-u': 'Fehlt unentschuldigt',
+  hausaufgabe: 'Hausaufgabe fehlt',
+}
+
+export interface StudentEvent {
+  id: string
+  date: string
+  kind: EventKind
 }
 
 export interface Override {
@@ -71,6 +97,10 @@ export interface Course {
   overrides: Record<string, Override>
   /** Freie Notizen je Schüler (Schnellaktion "Notiz" am Handy) */
   studentNotes: Record<string, StudentNote[]>
+  /** Fehlzeiten und fehlende Hausaufgaben je Schüler (F16) */
+  events?: Record<string, StudentEvent[]>
+  /** Abgeschlossen und archiviert: nur noch lesbar (F22) */
+  archived?: boolean
   gradingKey: GradingKey
   createdAt: number
   updatedAt: number

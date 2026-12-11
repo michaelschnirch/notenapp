@@ -1,16 +1,25 @@
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
-import { categoryAverage, finalGrade, totalAverage } from '../lib/calc'
+import { ProgressChart } from '../components/ProgressChart'
+import { categoryAverage, eventCounts, finalGrade, totalAverage } from '../lib/calc'
 import { formatAverage, formatGrade, gradeLevel } from '../lib/grading'
-import type { Course } from '../lib/model'
+import { EVENT_LABELS, type Course, type EventKind } from '../lib/model'
 import { useStore } from '../lib/store'
+import { EVENT_ICONS } from './NowView'
 
-/** Schüler mit Durchschnitten, Zeugnisnote (überschreibbar mit Begründung, F11) und Notizen. */
+/**
+ * Schülerprofil (F13): Noten, Durchschnitte, Leistungsverlauf, Zeugnisnote (überschreibbar mit Begründung, F11),
+ * Fehlzeiten und Hausaufgaben (F16), Notizen und PDF fürs Elterngespräch (F20).
+ */
 export function StudentDialog({ course, id, onClose }: { course: Course; id: string; onClose: () => void }) {
   const s = course.students.find((x) => x.id === id)
   const setOverride = useStore((st) => st.setOverride)
   const updateStudent = useStore((st) => st.updateStudent)
   const removeStudent = useStore((st) => st.removeStudent)
+  const addEvent = useStore((st) => st.addEvent)
+  const removeEvent = useStore((st) => st.removeEvent)
+  const removeStudentNote = useStore((st) => st.removeStudentNote)
+  const ro = !!course.archived
   const fg = finalGrade(course, id)
   const colorCoding = useStore((st) => st.data.settings.colorCoding)
   const [lastName, setLastName] = useState(s?.lastName ?? '')
@@ -20,6 +29,12 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
   const [reason, setReason] = useState(course.overrides[id]?.reason ?? '')
   if (!s) return null
   const notes = course.studentNotes[id] ?? []
+  const events = course.events?.[id] ?? []
+  const counts = eventCounts(course, id)
+  const pdf = async () => {
+    const { exportStudentPdf } = await import('../lib/export')
+    await exportStudentPdf(course, id)
+  }
   const sys = course.system
 
   const save = () => {
@@ -36,34 +51,49 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
       title={`${s.firstName} ${s.lastName}`}
       onClose={onClose}
       footer={
-        <>
-          <button
-            className="danger-link"
-            onClick={() => {
-              removeStudent(course.id, id)
-              onClose()
-            }}
-          >
-            Aus Kurs entfernen
-          </button>
-          <span className="spacer" />
-          <button className="secondary" onClick={onClose}>
-            Abbrechen
-          </button>
-          <button className="primary" onClick={save} disabled={ovOn && !reason.trim()}>
-            Speichern
-          </button>
-        </>
+        ro ? (
+          <>
+            <button className="secondary" onClick={pdf}>
+              ⤓ PDF fürs Elterngespräch
+            </button>
+            <span className="spacer" />
+            <button className="primary" onClick={onClose}>
+              Schließen
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="danger-link"
+              onClick={() => {
+                removeStudent(course.id, id)
+                onClose()
+              }}
+            >
+              Aus Kurs entfernen
+            </button>
+            <span className="spacer" />
+            <button className="secondary" onClick={pdf}>
+              ⤓ PDF
+            </button>
+            <button className="secondary" onClick={onClose}>
+              Abbrechen
+            </button>
+            <button className="primary" onClick={save} disabled={ovOn && !reason.trim()}>
+              Speichern
+            </button>
+          </>
+        )
       }
     >
       <div className="grid2">
         <label>
           Nachname
-          <input value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <input value={lastName} disabled={ro} onChange={(e) => setLastName(e.target.value)} />
         </label>
         <label>
           Vorname
-          <input value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <input value={firstName} disabled={ro} onChange={(e) => setFirstName(e.target.value)} />
         </label>
       </div>
 
@@ -117,8 +147,13 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
         </tbody>
       </table>
 
+      <section>
+        <h3>Leistungsverlauf</h3>
+        <ProgressChart course={course} studentId={id} />
+      </section>
+
       <label className="check">
-        <input type="checkbox" checked={ovOn} onChange={(e) => setOvOn(e.target.checked)} />
+        <input type="checkbox" checked={ovOn} disabled={ro} onChange={(e) => setOvOn(e.target.checked)} />
         Zeugnisnote pädagogisch festlegen
       </label>
       {ovOn && (
@@ -141,6 +176,37 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
         </div>
       )}
 
+      <section>
+        <h3>Fehlzeiten und Hausaufgaben</h3>
+        <div className="event-counts">
+          {(Object.keys(EVENT_LABELS) as EventKind[]).map((k) => (
+            <button
+              key={k}
+              className="secondary small"
+              disabled={ro}
+              title={`Heute eintragen: ${EVENT_LABELS[k]}`}
+              onClick={() => addEvent(course.id, id, k)}
+            >
+              {EVENT_ICONS[k]} {EVENT_LABELS[k]}: <strong>{counts[k]}</strong> {!ro && '＋'}
+            </button>
+          ))}
+        </div>
+        {events.length > 0 && (
+          <ul className="notes">
+            {[...events].reverse().map((e) => (
+              <li key={e.id}>
+                <span className="date">{e.date.split('-').reverse().join('.')}</span> {EVENT_LABELS[e.kind]}
+                {!ro && (
+                  <button className="x" aria-label="Eintrag löschen" onClick={() => removeEvent(course.id, id, e.id)}>
+                    ✕
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {notes.length > 0 && (
         <section>
           <h3>Notizen</h3>
@@ -148,6 +214,11 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
             {[...notes].reverse().map((n) => (
               <li key={n.id}>
                 <span className="date">{n.date.split('-').reverse().join('.')}</span> {n.text}
+                {!ro && (
+                  <button className="x" aria-label="Notiz löschen" onClick={() => removeStudentNote(course.id, id, n.id)}>
+                    ✕
+                  </button>
+                )}
               </li>
             ))}
           </ul>

@@ -37,3 +37,10 @@ Die App-Hülle ist [Tauri 2](https://v2.tauri.app) (`app/src-tauri`). Gebaut wir
 - **Mac:** Workflow „Mac-App bauen“, von Hand starten. Signiert mit Developer-ID-Zertifikat und von Apple beglaubigt; braucht zusätzlich zwei Secrets (siehe `.github/workflows/macos.yml`). Ergebnis: `.dmg` unter Actions → Lauf → Artifacts.
 
 Lokal (mit Rust): `cd app && npm run tauri dev`
+
+## Lizenz
+
+Die Notenapp ist freie Software unter der [GNU General Public License, Version 3 oder später](LICENSE) (GPL-3.0-or-later).
+Jeder darf sie nutzen, verändern und weitergeben. Wer eine veränderte Fassung weitergibt, muss sie ebenfalls unter der GPL und mit Quellcode veröffentlichen.
+
+© 2026 Michael Schnirch

@@ -1,4 +1,4 @@
-import type { Course, Rounding } from './model'
+import type { Course, EventKind, Rounding } from './model'
 
 const EPS = 1e-9
 
@@ -62,7 +62,7 @@ export function finalGrade(course: Course, studentId: string): FinalGrade {
 }
 
 export interface AssessmentStats {
-  /** Anzahl je Punktzahl, Index = Punkte 0–15 */
+  /** Anzahl je Punktzahl, Index = Punkte 0–15 (halbe Punkte abgerundet) */
   distribution: number[]
   count: number
   average: number | null
@@ -79,7 +79,7 @@ export function assessmentStats(course: Course, assessmentId: string): Assessmen
   for (const s of course.students) {
     const p = course.grades[assessmentId]?.[s.id]?.points
     if (p === null || p === undefined) continue
-    distribution[p]++
+    distribution[Math.floor(p)]++ // halbe Punkte zählen zur darunterliegenden Stufe
     sum += p
     count++
     if (p < 5) below5++
@@ -94,4 +94,36 @@ export function sortStudents<T extends { lastName: string; firstName: string }>(
       a.lastName.localeCompare(b.lastName, 'de', { sensitivity: 'base' }) ||
       a.firstName.localeCompare(b.firstName, 'de', { sensitivity: 'base' }),
   )
+}
+
+export interface SeriesPoint {
+  assessmentId: string
+  title: string
+  date: string
+  points: number
+}
+
+/** Alle Noten eines Schülers nach Datum, für den Leistungsverlauf (F13). */
+export function studentSeries(course: Course, studentId: string): SeriesPoint[] {
+  return course.assessments
+    .flatMap((a) => {
+      const p = course.grades[a.id]?.[studentId]?.points
+      return p == null ? [] : [{ assessmentId: a.id, title: a.title, date: a.date, points: p }]
+    })
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** Anzahl der Fehlzeiten und fehlenden Hausaufgaben (F16). */
+export function eventCounts(course: Course, studentId: string): Record<EventKind, number> {
+  const n: Record<EventKind, number> = { 'fehlt-e': 0, 'fehlt-u': 0, hausaufgabe: 0 }
+  for (const e of course.events?.[studentId] ?? []) n[e.kind]++
+  return n
+}
+
+/**
+ * Gewichtung festgeschrieben (Issue 3): Sobald im Kurs eine Note steht, soll sich die Gewichtung
+ * im laufenden Schuljahr nicht mehr ändern. Ändern geht dann nur noch bewusst über „Trotzdem ändern“.
+ */
+export function weightsLocked(course: Course): boolean {
+  return Object.values(course.grades).some((col) => Object.values(col ?? {}).some((g) => g?.points != null))
 }

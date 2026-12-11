@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PROVIDERS, webdavUrl, type ProviderId } from '../lib/sync/presets'
 import { formatGrade } from '../lib/grading'
 import { useStore } from '../lib/store'
 import { describeConflict, type Conflict } from '../lib/sync/merge'
@@ -77,14 +78,44 @@ function ConflictRow({ c }: { c: Conflict }) {
   )
 }
 
+/** ⓘ mit kurzer Erklärung: am Computer beim Darüberfahren, am Handy beim Antippen (Issue 2). */
+function Info({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="info">
+      <button
+        type="button"
+        className="info-btn"
+        aria-label="Erklärung"
+        aria-expanded={open}
+        title={text}
+        onBlur={() => setOpen(false)}
+        onClick={(e) => {
+          e.preventDefault()
+          setOpen(!open)
+        }}
+      >
+        ⓘ
+      </button>
+      {open && (
+        <span className="info-pop" role="note">
+          {text}
+        </span>
+      )}
+    </span>
+  )
+}
+
 /** Einstellungen für den Abgleich über WebDAV, z. B. iServ (T4–T6). */
 export function SyncSection() {
   const s = useSync()
+  const [provider, setProvider] = useState<ProviderId>('iserv')
   const [url, setUrl] = useState('')
   const [user, setUser] = useState('')
   const [password, setPassword] = useState('')
   const [syncPassword, setSyncPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const prov = PROVIDERS.find((p) => p.id === provider)!
   const [err, setErr] = useState<string | null>(null)
 
   return (
@@ -120,11 +151,12 @@ export function SyncSection() {
         </>
       ) : (
         <form
+          className="sync-form"
           onSubmit={async (e) => {
             e.preventDefault()
             setBusy(true)
             setErr(null)
-            const msg = await connect({ url: url.trim(), user: user.trim(), password, syncPassword })
+            const msg = await connect({ url: webdavUrl(provider, url, user), user: user.trim(), password, syncPassword })
             setBusy(false)
             if (msg) setErr(msg)
             else {
@@ -137,21 +169,58 @@ export function SyncSection() {
             Deine Noten werden über deinen eigenen Speicher (z. B. iServ, Nextcloud) zwischen Computer und Handy abgeglichen.
             Dort liegt nur eine verschlüsselte Datei im Ordner „Notenapp“.
           </p>
+          <div className="seg" role="radiogroup" aria-label="Speicher">
+            {PROVIDERS.map((p) => (
+              <button
+                type="button"
+                key={p.id}
+                role="radio"
+                aria-checked={provider === p.id}
+                className={provider === p.id ? 'on' : ''}
+                onClick={() => setProvider(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           <div className="grid2">
             <label>
-              WebDAV-Adresse
-              <input required type="url" placeholder="https://meine-schule.de/webdav" value={url} onChange={(e) => setUrl(e.target.value)} />
+              <span>
+                {prov.hostLabel} <Info text={prov.hostHelp} />
+              </span>
+              <input
+                required
+                type={provider === 'andere' ? 'url' : 'text'}
+                inputMode="url"
+                autoCapitalize="off"
+                autoCorrect="off"
+                placeholder={prov.hostPlaceholder}
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+              />
             </label>
             <label>
-              Benutzername
-              <input required autoComplete="username" placeholder="vorname.nachname" value={user} onChange={(e) => setUser(e.target.value)} />
+              <span>
+                Benutzername <Info text={prov.userHelp} />
+              </span>
+              <input
+                required
+                autoComplete="username"
+                autoCapitalize="off"
+                placeholder={prov.userPlaceholder}
+                value={user}
+                onChange={(e) => setUser(e.target.value)}
+              />
             </label>
             <label>
               Passwort für den Speicher
               <input required type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </label>
             <label>
-              Sync-Passwort (auf allen Geräten gleich)
+              <span>
+                Sync-Passwort (auf allen Geräten gleich){' '}
+                <Info text="Ein eigenes Passwort nur für die Notenapp. Damit wird die Datei verschlüsselt, bevor sie auf den Server geht. Auf jedem Gerät, das du verbindest, gibst du dasselbe Sync-Passwort ein." />
+              </span>
               <input required minLength={8} type="password" autoComplete="new-password" value={syncPassword} onChange={(e) => setSyncPassword(e.target.value)} />
             </label>
           </div>
@@ -159,6 +228,11 @@ export function SyncSection() {
             Das Sync-Passwort verschlüsselt die Datei auf dem Server. Wähle ein langes, das du nirgends sonst nutzt (mindestens 8
             Zeichen). Ohne dieses Passwort kann niemand die Daten lesen, auch die Schule nicht.
           </p>
+          {provider !== 'andere' && webdavUrl(provider, url, user) && (
+            <p className="hint">
+              Verbindet mit: <code>{webdavUrl(provider, url, user)}</code>
+            </p>
+          )}
           {err && <p className="error">{err}</p>}
           <div className="row-btns">
             <button className="primary" disabled={busy}>
