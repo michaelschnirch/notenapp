@@ -3,8 +3,8 @@ name = "notenapp"
 version = "0.1.0"
 description = "Notenapp – Notenverwaltung für Lehrkräfte"
 authors = ["Notenapp"]
-license = ""
-repository = ""
+license = "GPL-3.0-or-later"
+repository = "https://github.com/michaelschnirch/notenapp"
 edition = "2021"
 rust-version = "1.80"
 
