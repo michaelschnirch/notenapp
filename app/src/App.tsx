@@ -4,6 +4,7 @@ import { UndoToast } from './components/UndoToast'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { createDemoCourse } from './lib/demo'
 import { useStore } from './lib/store'
+import { weightsLocked } from './lib/calc'
 import { AssessmentDialog } from './views/AssessmentDialog'
 import { AddStudentsDialog, CourseSettings } from './views/CourseSettings'
 import { GradeTable } from './views/GradeTable'
@@ -305,6 +306,7 @@ function CourseView({
               onClick={() => setDialog({ kind: 'categories', addNew: false })}
               title="Kategorien und Gewichtung ändern"
             >
+              {weightsLocked(course) && '🔒 '}
               {course.categories.map((c) => `${c.name} ${c.weight} %`).join(' · ')}
             </button>
           </p>
@@ -315,9 +317,11 @@ function CourseView({
               <button className="primary" onClick={() => setDialog({ kind: 'assessment', id: null })} title="Neue Leistung (Strg+L)">
                 + Leistung
               </button>
-              <button className="secondary" onClick={() => setDialog({ kind: 'categories', addNew: true })}>
-                + Kategorie
-              </button>
+              {!weightsLocked(course) && (
+                <button className="secondary" onClick={() => setDialog({ kind: 'categories', addNew: true })}>
+                  + Kategorie
+                </button>
+              )}
               <button className="secondary" onClick={() => setDialog({ kind: 'students' })}>
                 + Schüler
               </button>

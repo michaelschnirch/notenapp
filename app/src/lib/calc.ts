@@ -119,3 +119,11 @@ export function eventCounts(course: Course, studentId: string): Record<EventKind
   for (const e of course.events?.[studentId] ?? []) n[e.kind]++
   return n
 }
+
+/**
+ * Gewichtung festgeschrieben (Issue 3): Sobald im Kurs eine Note steht, soll sich die Gewichtung
+ * im laufenden Schuljahr nicht mehr ändern. Ändern geht dann nur noch bewusst über „Trotzdem ändern“.
+ */
+export function weightsLocked(course: Course): boolean {
+  return Object.values(course.grades).some((col) => Object.values(col ?? {}).some((g) => g?.points != null))
+}

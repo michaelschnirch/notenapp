@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
-import { assessmentStats } from '../lib/calc'
+import { assessmentStats, weightsLocked } from '../lib/calc'
 import { exportSpiegelPdf } from '../lib/export'
 import { formatAverage, formatGrade } from '../lib/grading'
 import { ASSESSMENT_TYPES, newId, type AssessmentType, type Course, type Task } from '../lib/model'
@@ -147,7 +147,7 @@ export function AssessmentDialog({
                 {c.name} ({c.weight} %)
               </option>
             ))}
-            <option value="__neu">+ Neue Kategorie …</option>
+            {!weightsLocked(course) && <option value="__neu">+ Neue Kategorie …</option>}
           </select>
           {newCat !== null && (
             <span className="inline-new">

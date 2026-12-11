@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CategoryEditor } from '../components/CategoryEditor'
+import { CategoryEditor, WeightLockNotice } from '../components/CategoryEditor'
+import { weightsLocked } from '../lib/calc'
 import { Dialog } from '../components/Dialog'
 import { newId, type Category, type Course } from '../lib/model'
 import { useStore } from '../lib/store'
@@ -7,9 +8,12 @@ import { useStore } from '../lib/store'
 /** Kategorien und Gewichtung eines Kurses, direkt über der Notentabelle erreichbar. */
 export function CategoryDialog({ course, addNew, onClose }: { course: Course; addNew?: boolean; onClose: () => void }) {
   const setCategories = useStore((s) => s.setCategories)
-  // Mit „+ Kategorie“ geöffnet: gleich eine neue Zeile zum Eintippen anhängen
+  const hasGrades = weightsLocked(course)
+  const [unlocked, setUnlocked] = useState(false)
+  const locked = hasGrades && !unlocked
+  // Mit „+ Kategorie“ geöffnet: gleich eine neue Zeile zum Eintippen anhängen (nicht bei festgeschriebener Gewichtung)
   const [list, setCats] = useState<Category[]>(() => {
-    if (!addNew) return course.categories
+    if (!addNew || hasGrades) return course.categories
     const sum = course.categories.reduce((a, c) => a + c.weight, 0)
     return [...course.categories, { id: newId(), name: 'Neue Kategorie', weight: Math.max(0, 100 - sum) }]
   })
@@ -46,7 +50,8 @@ export function CategoryDialog({ course, addNew, onClose }: { course: Course; ad
         Lege fest, aus welchen Teilen sich die Note zusammensetzt, z. B. Klausuren, Tests, Mündlich, Referate. Jede Leistung
         gehört zu einer Kategorie; innerhalb einer Kategorie zählt ihr Faktor.
       </p>
-      <CategoryEditor cats={list} onChange={setCats} focusNew={!!addNew} />
+      {hasGrades && <WeightLockNotice unlocked={unlocked} onUnlock={() => setUnlocked(true)} />}
+      <CategoryEditor cats={list} onChange={setCats} focusNew={!!addNew && !hasGrades} locked={locked} />
       {removedUsed.length > 0 && (
         <p className="warn-msg">
           {removedUsed.map((c) => `„${c.name}“ (${used(c.id)} Leistungen)`).join(', ')} wird entfernt. Diese Leistungen zählen dann zu

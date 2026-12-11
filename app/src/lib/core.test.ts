@@ -149,3 +149,13 @@ describe('Schülerimport', () => {
     ])
   })
 })
+
+describe('Gewichtung festschreiben (Issue 3)', () => {
+  it('ist gesperrt, sobald eine Note eingetragen ist', async () => {
+    const { weightsLocked } = await import('./calc')
+    const c = course()
+    expect(weightsLocked(c)).toBe(true)
+    expect(weightsLocked({ ...c, grades: { k1: { a: { points: null, note: 'fehlt', updatedAt: 0 } } } })).toBe(false)
+    expect(weightsLocked({ ...c, grades: {} })).toBe(false)
+  })
+})

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Dialog } from '../components/Dialog'
-import { CategoryEditor } from '../components/CategoryEditor'
+import { CategoryEditor, WeightLockNotice } from '../components/CategoryEditor'
+import { weightsLocked } from '../lib/calc'
 import { DEFAULT_KEY, formatGrade } from '../lib/grading'
 import { parseStudentList } from '../lib/importStudents'
 import { type Category, type Course, type GradingSystem, type Rounding } from '../lib/model'
@@ -88,7 +89,10 @@ function CarryOverDialog({ course, onClose }: { course: Course; onClose: () => v
         </>
       }
     >
-      <p className="hint">Legt einen neuen Kurs ohne Noten an. Kategorien, Gewichtung, Notensystem, Rundung und Notenschlüssel werden übernommen.</p>
+      <p className="hint">
+        Legt einen neuen Kurs ohne Noten an. Kategorien, Gewichtung, Notensystem, Rundung und Notenschlüssel werden übernommen, die
+        Gewichtung bleibt also über das Schuljahr gleich.
+      </p>
       <div className="grid2">
         <label>
           Kursname
@@ -124,6 +128,8 @@ function CarryOverDialog({ course, onClose }: { course: Course; onClose: () => v
 
 function CourseSettingsForm({ course, onClose, onCarryOver }: { course: Course; onClose: () => void; onCarryOver: () => void }) {
   const setArchived = useStore((s) => s.setArchived)
+  const hasGrades = weightsLocked(course)
+  const [unlocked, setUnlocked] = useState(false)
   const updateCourse = useStore((s) => s.updateCourse)
   const setCategories = useStore((s) => s.setCategories)
   const deleteCourse = useStore((s) => s.deleteCourse)
@@ -209,7 +215,8 @@ function CourseSettingsForm({ course, onClose, onCarryOver }: { course: Course; 
       <section>
         <h3>Kategorien und Gewichtung</h3>
         <p className="hint">Wie viel Prozent jede Kategorie zur Gesamtnote beiträgt. Innerhalb einer Kategorie zählt der Faktor der Leistung.</p>
-        <CategoryEditor cats={cats} onChange={setCats} />
+        {hasGrades && <WeightLockNotice unlocked={unlocked} onUnlock={() => setUnlocked(true)} />}
+        <CategoryEditor cats={cats} onChange={setCats} locked={hasGrades && !unlocked} />
       </section>
 
       <section>
