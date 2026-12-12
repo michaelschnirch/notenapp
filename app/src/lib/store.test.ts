@@ -85,3 +85,21 @@ describe('Mündliche Schnellnoten', () => {
     expect(totalAverage(c, b.id)).toBe(6)
   })
 })
+
+describe('Notensystem wechseln', () => {
+  it('rechnet Noten und Schlüssel beim Wechsel zu Viertelnoten um', () => {
+    const st = useStore.getState()
+    const id = st.addCourse({ name: 'E1', subject: 'Englisch', schoolYear: '2026/27', term: 1, system: 'noten' }, [{ lastName: 'Adler', firstName: 'Anna' }])
+    const c0 = useStore.getState().data.courses.find((x) => x.id === id)!
+    const aId = st.addAssessment(id, { title: 'Test', type: 'Test', categoryId: c0.categories[0].id, date: '2026-10-01', factor: 1 })
+    st.setGrade(id, aId, c0.students[0].id, 9.5) // Note 2,5
+    st.setOverride(id, c0.students[0].id, { points: 11, reason: 'x' }) // Note 2
+    st.updateCourse(id, { system: 'viertel' })
+    const c = useStore.getState().data.courses.find((x) => x.id === id)!
+    expect(c.grades[aId][c0.students[0].id].points).toBe(10.5) // 2-3
+    expect(c.overrides[c0.students[0].id].points).toBe(12) // 2
+    expect(c.gradingKey).toHaveLength(21)
+    const v = st.addCourse({ name: 'E2', subject: 'Englisch', schoolYear: '2026/27', term: 1, system: 'viertel' }, [])
+    expect(useStore.getState().data.courses.find((x) => x.id === v)!.gradingKey).toHaveLength(21)
+  })
+})

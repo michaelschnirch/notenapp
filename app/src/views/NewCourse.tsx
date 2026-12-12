@@ -107,6 +107,7 @@ export function NewCourseForm({ onDone, onCancel }: { onDone: (id: string) => vo
           <select value={system} onChange={(e) => setSystem(e.target.value as GradingSystem)}>
             <option value="punkte">15 Punkte (Oberstufe)</option>
             <option value="noten">Noten 1–6 mit + und −</option>
+            <option value="viertel">Noten 1–6 in Viertelnoten (2-, 2-3, 3+)</option>
           </select>
         </label>
       </div>

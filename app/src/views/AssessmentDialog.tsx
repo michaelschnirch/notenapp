@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
-import { assessmentStats, weightsLocked } from '../lib/calc'
+import { assessmentStats, belowLabel, weightsLocked } from '../lib/calc'
 import { exportSpiegelPdf } from '../lib/export'
-import { formatAverage, formatGrade } from '../lib/grading'
+import { formatAverage } from '../lib/grading'
 import { ASSESSMENT_TYPES, newId, type AssessmentType, type Course, type Task } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
 
@@ -70,7 +70,7 @@ export function AssessmentDialog({
   }
 
   const st = existing ? assessmentStats(course, existing.id) : null
-  const max = st ? Math.max(1, ...st.distribution) : 1
+  const max = st ? Math.max(1, ...st.buckets.map((b) => b.count)) : 1
 
   return (
     <Dialog
@@ -243,14 +243,14 @@ export function AssessmentDialog({
           <h3>Notenspiegel</h3>
           <p>
             Ø <strong>{formatAverage(st.average, course.system)}</strong> · {st.count} von {course.students.length} bewertet
-            {st.below5 > 0 && ` · ${st.below5} unter 5 Punkten`}
+            {st.below5 > 0 && ` · ${st.below5} ${belowLabel(course.system)}`}
           </p>
           <div className="bars" aria-label="Notenspiegel">
-            {st.distribution.map((n, p) => (
-              <div key={p} className="bar-col" title={`${formatGrade(p, course.system)}: ${n}`}>
+            {st.buckets.map(({ label, points: p, count: n }) => (
+              <div key={label} className="bar-col" title={`${label}: ${n}`}>
                 <span className="bar-n">{n || ''}</span>
                 <div className={`bar lvl-${p >= 10 ? 'gut' : p >= 5 ? 'mittel' : 'schwach'}`} style={{ height: `${(n / max) * 100}%` }} />
-                <span className="bar-l">{formatGrade(p, course.system)}</span>
+                <span className="bar-l">{label}</span>
               </div>
             ))}
           </div>

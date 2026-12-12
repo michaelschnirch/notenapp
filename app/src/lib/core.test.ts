@@ -83,7 +83,7 @@ describe('Notensystem', () => {
     expect(categoryAverage(c, 'a', 's')).toBeCloseTo(11.5)
     expect(totalAverage(c, 'a')).toBeCloseTo(10.5)
     expect(finalGrade(c, 'a').suggested).toBe(11)
-    expect(assessmentStats(c, 'm1').distribution[9]).toBe(1)
+    expect(assessmentStats(c, 'm1').buckets[9].count).toBe(1)
     expect(assessmentStats(c, 'm1').average).toBe(9.5)
   })
   it('nutzt den Notenschlüssel', () => {
@@ -124,7 +124,7 @@ describe('Berechnung', () => {
     const s = assessmentStats(course(), 'k1')
     expect(s.count).toBe(2)
     expect(s.average).toBe(8)
-    expect(s.distribution[12]).toBe(1)
+    expect(s.buckets[12].count).toBe(1)
     expect(s.below5).toBe(1)
   })
 })

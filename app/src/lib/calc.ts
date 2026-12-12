@@ -1,4 +1,5 @@
-import type { Course, EventKind, Rounding } from './model'
+import { formatGrade, viertelWholeNote } from './grading'
+import type { Course, EventKind, GradingSystem, Rounding } from './model'
 
 const EPS = 1e-9
 
@@ -55,36 +56,59 @@ export interface FinalGrade {
 /** Halbjahres-/Zeugnisnote mit pädagogischer Überschreibung (F11). */
 export function finalGrade(course: Course, studentId: string): FinalGrade {
   const avg = totalAverage(course, studentId)
-  const suggested = avg === null ? null : roundPoints(avg, course.rounding)
+  // Viertelnoten: ganze Note, ab x,5 die schlechtere (Entscheidung Michael, 2026-12-12); sonst Rundungsart des Kurses
+  const suggested =
+    avg === null ? null : course.system === 'viertel' ? 18 - 3 * viertelWholeNote(avg) : roundPoints(avg, course.rounding)
   const o = course.overrides[studentId]
   if (o) return { suggested, final: o.points, overridden: true, reason: o.reason }
   return { suggested, final: suggested, overridden: false }
 }
 
+export interface SpiegelBucket {
+  /** Beschriftung, z. B. "11" oder "2" */
+  label: string
+  /** Punktzahl für Farbe und Sortierung */
+  points: number
+  count: number
+}
+
 export interface AssessmentStats {
-  /** Anzahl je Punktzahl, Index = Punkte 0–15 (halbe Punkte abgerundet) */
-  distribution: number[]
+  /** Notenspiegel von der schlechtesten zur besten Stufe */
+  buckets: SpiegelBucket[]
   count: number
   average: number | null
-  /** Anteil unter 5 Punkten (unterkurs) */
+  /** Anzahl unter 5 Punkten bzw. bei Viertelnoten mit Note 5 oder 6 */
   below5: number
 }
 
+/** Stufen des Notenspiegels: 0–15 Punkte (halbe zählen zur darunterliegenden) bzw. ganze Noten 6…1 bei Viertelnoten. */
+function bucketOf(points: number, system: GradingSystem): number {
+  return system === 'viertel' ? 6 - viertelWholeNote(points) : Math.floor(points)
+}
+
+/** Text für die Spalte „unter 5 Punkten“ je Notensystem. */
+export const belowLabel = (system: GradingSystem, short = false) =>
+  system === 'viertel' ? (short ? 'Note 5/6' : 'mit Note 5 oder 6') : short ? '< 5 P.' : 'unter 5 Punkten'
+
 /** Notenspiegel und Durchschnitt einer Leistung (F12). */
 export function assessmentStats(course: Course, assessmentId: string): AssessmentStats {
-  const distribution = new Array<number>(16).fill(0)
+  const sys = course.system
+  const buckets: SpiegelBucket[] =
+    sys === 'viertel'
+      ? [6, 5, 4, 3, 2, 1].map((n) => ({ label: String(n), points: 18 - 3 * n, count: 0 }))
+      : Array.from({ length: 16 }, (_, p) => ({ label: formatGrade(p, sys), points: p, count: 0 }))
   let sum = 0
   let count = 0
   let below5 = 0
   for (const s of course.students) {
     const p = course.grades[assessmentId]?.[s.id]?.points
     if (p === null || p === undefined) continue
-    distribution[Math.floor(p)]++ // halbe Punkte zählen zur darunterliegenden Stufe
+    buckets[bucketOf(p, sys)].count++
     sum += p
     count++
-    if (p < 5) below5++
+    if (sys === 'viertel' ? viertelWholeNote(p) >= 5 : p < 5) below5++
   }
-  return { distribution, count, average: count ? sum / count : null, below5 }
+  return { buckets, count, average: count ? sum / count : null, below5 }
 }
 
 /** Schüler alphabetisch nach Nachname, dann Vorname (F2). */

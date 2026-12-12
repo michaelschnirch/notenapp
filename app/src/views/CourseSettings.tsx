@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { CategoryEditor, WeightLockNotice } from '../components/CategoryEditor'
 import { weightsLocked } from '../lib/calc'
-import { DEFAULT_KEY, formatGrade } from '../lib/grading'
+import { defaultKey, formatGrade } from '../lib/grading'
 import { parseStudentList } from '../lib/importStudents'
 import { type Category, type Course, type GradingSystem, type Rounding } from '../lib/model'
 import { nextTerm, useStore } from '../lib/store'
@@ -197,19 +197,31 @@ function CourseSettingsForm({ course, onClose, onCarryOver }: { course: Course; 
         </label>
         <label>
           Notensystem
-          <select value={system} onChange={(e) => setSystem(e.target.value as GradingSystem)}>
+          <select
+            value={system}
+            onChange={(e) => {
+              const next = e.target.value as GradingSystem
+              setSystem(next)
+              if (key.length !== defaultKey(next).length) setKey(defaultKey(next))
+            }}
+          >
             <option value="punkte">15 Punkte (Oberstufe)</option>
             <option value="noten">Noten 1–6 mit + und −</option>
+            <option value="viertel">Noten 1–6 in Viertelnoten (2-, 2-3, 3+)</option>
           </select>
         </label>
-        <label>
-          Rundung der Zeugnisnote
-          <select value={rounding} onChange={(e) => setRounding(e.target.value as Rounding)}>
-            <option value="kaufmaennisch">ab ,5 aufrunden</option>
-            <option value="abrunden">immer abrunden</option>
-            <option value="aufrunden">immer aufrunden</option>
-          </select>
-        </label>
+        {system === 'viertel' ? (
+          <p className="hint">Zeugnisnote: ganze Note, ab ,5 die schlechtere (Schnitt 2,5 ergibt 3).</p>
+        ) : (
+          <label>
+            Rundung der Zeugnisnote
+            <select value={rounding} onChange={(e) => setRounding(e.target.value as Rounding)}>
+              <option value="kaufmaennisch">ab ,5 aufrunden</option>
+              <option value="abrunden">immer abrunden</option>
+              <option value="aufrunden">immer aufrunden</option>
+            </select>
+          </label>
+        )}
       </div>
 
       <section>
@@ -249,22 +261,22 @@ function CourseSettingsForm({ course, onClose, onCarryOver }: { course: Course; 
         {showKey && (
           <>
             <div className="key-grid">
-              {Array.from({ length: 16 }, (_, i) => 15 - i).map((p) => (
-                <label key={p}>
-                  {formatGrade(p, system)} ab
+              {Array.from({ length: key.length }, (_, i) => key.length - 1 - i).map((i) => (
+                <label key={i}>
+                  {formatGrade(system === 'viertel' ? i * 0.75 : i, system)} ab
                   <input
                     type="number"
                     min={0}
                     max={100}
-                    value={key[p]}
-                    disabled={p === 0}
-                    onChange={(e) => setKey(key.map((v, j) => (j === p ? Number(e.target.value) : v)))}
+                    value={key[i]}
+                    disabled={i === 0}
+                    onChange={(e) => setKey(key.map((v, j) => (j === i ? Number(e.target.value) : v)))}
                   />
                   %
                 </label>
               ))}
             </div>
-            <button className="link" onClick={() => setKey([...DEFAULT_KEY])}>
+            <button className="link" onClick={() => setKey(defaultKey(system))}>
               Standard wiederherstellen
             </button>
           </>

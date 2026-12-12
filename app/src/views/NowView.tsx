@@ -106,7 +106,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
                   Ganze
                 </button>
                 <button className={half ? 'chip on' : 'chip'} aria-pressed={half} onClick={() => setHalf(true)}>
-                  {course.system === 'noten' ? 'Halbe Noten' : 'Halbe Punkte'}
+                  {course.system === 'viertel' ? 'Viertel' : course.system === 'noten' ? 'Halbe Noten' : 'Halbe Punkte'}
                 </button>
               </div>
               <div className="pad" aria-label="Punkte wählen">
@@ -169,6 +169,8 @@ export const EVENT_ICONS: Record<EventKind, string> = { 'fehlt-e': '🩺', 'fehl
 
 /** Werte für das Tipp-Feld: ganze Punkte 15…0 oder halbe Werte (14,5…0,5 bzw. Noten 1,5…5,5). */
 function padValues(course: Course, half: boolean): number[] {
+  if (course.system === 'viertel')
+    return half ? Array.from({ length: 21 }, (_, k) => (20 - k) * 0.75) : [15, 12, 9, 6, 3, 0] // alle Viertel bzw. ganze Noten 1–6
   if (!half) return Array.from({ length: 16 }, (_, i) => 15 - i)
   if (course.system === 'noten') return HALF_NOTES.map((h) => h.points)
   return Array.from({ length: 15 }, (_, i) => 14.5 - i)

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { DEFAULT_KEY, deNumber, pointsFromTasks, pointsToNote } from './grading'
+import { convertPoints, DEFAULT_KEY, defaultKey, deNumber, formatGrade, pointsFromTasks, viertelWholeNote } from './grading'
 import { sortStudents } from './calc'
 import type { ParsedName } from './importStudents'
 import {
@@ -10,6 +10,7 @@ import {
   type Category,
   type Course,
   type EventKind,
+  type GradingSystem,
   type Override,
   type Settings,
 } from './model'
@@ -123,6 +124,21 @@ function recomputeTasks(c: Course, assessmentId?: string) {
   }
 }
 
+/**
+ * Wechsel zwischen Viertelnoten und Punkten/Tendenz: gespeicherte Punkte umrechnen, damit jede Note
+ * gleich bleibt (2,5 bleibt 2,5), und den passenden Notenschlüssel setzen.
+ */
+function changeSystem(c: Course, from: GradingSystem) {
+  const to = c.system
+  for (const col of Object.values(c.grades))
+    for (const g of Object.values(col ?? {})) if (g?.points != null) g.points = convertPoints(g.points, from, to)
+  for (const o of Object.values(c.overrides)) {
+    const p = convertPoints(o.points, from, to)
+    o.points = to === 'viertel' ? 18 - 3 * viertelWholeNote(p) : Math.round(p)
+  }
+  if (c.gradingKey.length !== defaultKey(to).length) c.gradingKey = defaultKey(to)
+}
+
 export const useStore = create<State>((set, get) => {
   /** Ändert die Daten unveränderlich (Kopie) und merkt sich den alten Stand fürs Rückgängigmachen. */
   const change = (label: string | null, fn: Mut) => {
@@ -189,6 +205,8 @@ export const useStore = create<State>((set, get) => {
           updatedAt: now,
           ...c,
         })
+        const nc = d.courses[d.courses.length - 1]
+        if (nc.gradingKey.length !== defaultKey(nc.system).length) nc.gradingKey = defaultKey(nc.system)
         d.settings.lastCourseId = id
       })
       return id
@@ -196,8 +214,10 @@ export const useStore = create<State>((set, get) => {
     updateCourse: (id, patch) =>
       change(null, (d) =>
         touch(d, id, (c) => {
+          const from = c.system
           Object.assign(c, patch)
-          if (patch.gradingKey) recomputeTasks(c)
+          if (patch.system && (from === 'viertel') !== (patch.system === 'viertel')) changeSystem(c, from)
+          if (patch.gradingKey || patch.system) recomputeTasks(c)
         }),
       ),
     setArchived: (id, archived) =>
@@ -385,7 +405,7 @@ export const useStore = create<State>((set, get) => {
       const a = todays.find((x) => c.grades[x.id]?.[studentId]?.points == null)
       const oralCat = c.categories.find((x) => /münd/i.test(x.name)) ?? c.categories[c.categories.length - 1]
       const st = c.students.find((x) => x.id === studentId)
-      const shown = c.system === 'noten' ? pointsToNote(points) : `${deNumber(points)} P.`
+      const shown = c.system === 'punkte' ? `${deNumber(points)} P.` : formatGrade(points, c.system)
       change(`${st?.firstName ?? 'Note'}: ${shown} gespeichert`, (d) =>
         touch(d, courseId, (cc) => {
           let id = a?.id
