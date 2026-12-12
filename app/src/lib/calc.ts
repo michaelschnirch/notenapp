@@ -7,7 +7,7 @@ export function roundPoints(value: number, mode: Rounding): number {
     case 'abrunden':
       return Math.floor(value + EPS)
     case 'aufrunden':
-      return Math.ceil(value - EPS)
+      return Math.ceil(value - EPS) + 0 // + 0 macht aus -0 eine 0
     default:
       return Math.floor(value + 0.5 + EPS)
   }

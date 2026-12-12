@@ -129,10 +129,10 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                   <td className="add-col" />
                   {course.categories.map((c) => (
                     <td key={c.id} className="sum num">
-                      {formatAverage(categoryAverage(course, s.id, c.id), sys)}
+                      {formatAverage(categoryAverage(course, s.id, c.id), sys, course.rounding)}
                     </td>
                   ))}
-                  <td className="sum num">{formatAverage(totalAverage(course, s.id), sys)}</td>
+                  <td className="sum num">{formatAverage(totalAverage(course, s.id), sys, course.rounding)}</td>
                   <td className={`sum final num ${lvl ? 'lvl-' + lvl : ''}`}>
                     <button className="final-btn" onClick={() => onOpenStudent(s.id)} title={fg.reason}>
                       {fg.final === null ? '–' : formatGrade(fg.final, sys)}

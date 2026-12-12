@@ -75,7 +75,7 @@ export function TaskEntryDialog({ course, id, onClose }: { course: Course; id: s
                     </td>
                   ))}
                   <td>{sum ? deNumber(sum.sum) : ''}</td>
-                  <td>{sum && sum.max ? `${Math.round((sum.sum / sum.max) * 1000) / 10}`.replace('.', ',') : ''}</td>
+                  <td>{sum && sum.max ? `${Math.floor((sum.sum / sum.max) * 1000 + 1e-9) / 10}`.replace('.', ',') : ''}</td>
                   <td>
                     {g?.points != null && <span className={`pill ${lvl ? 'lvl-' + lvl : ''}`}>{formatGrade(g.points, course.system)}</span>}
                   </td>

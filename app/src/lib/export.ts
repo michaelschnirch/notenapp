@@ -2,7 +2,7 @@
 // Die großen Bibliotheken werden erst beim Klick geladen, damit die App schnell startet.
 import { assessmentStats, categoryAverage, eventCounts, finalGrade, studentSeries, totalAverage } from './calc'
 import { dateStamp, downloadFile } from './files'
-import { formatAverage, formatGrade, pointsToDecimalNote } from './grading'
+import { averageValue, formatAverage, formatGrade } from './grading'
 import { EVENT_LABELS, type Course, type EventKind } from './model'
 
 const deDate = (iso: string) => iso.split('-').reverse().join('.')
@@ -20,7 +20,7 @@ export interface ExportTable {
 export function buildGradeTable(course: Course, numeric = false): ExportTable {
   const sys = course.system
   const avg = (v: number | null) =>
-    v === null ? null : numeric ? Math.round((sys === 'noten' ? pointsToDecimalNote(v) : v) * 100) / 100 : formatAverage(v, sys)
+    v === null ? null : numeric ? averageValue(v, sys, course.rounding) : formatAverage(v, sys, course.rounding)
   const grade = (p: number | null | undefined) =>
     p === null || p === undefined ? null : numeric && sys === 'punkte' ? p : formatGrade(p, sys)
   const head = [
@@ -229,7 +229,7 @@ export async function makeExcel(course: Course): Promise<ArrayBuffer> {
       deDate(a.date),
       a.factor,
       st.count,
-      st.average === null ? null : Math.round((course.system === 'noten' ? pointsToDecimalNote(st.average) : st.average) * 100) / 100,
+      st.average === null ? null : averageValue(st.average, course.system),
       st.below5,
       ...pts.map((p) => st.distribution[p]),
     ])
@@ -275,8 +275,8 @@ export async function makeStudentPdf(course: Course, studentId: string) {
   let y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 8
   autoTable(doc, {
     body: [
-      ...course.categories.map((c) => [`Ø ${c.name} (${c.weight} %)`, formatAverage(categoryAverage(course, studentId, c.id), sys)]),
-      ['Ø Gesamt', formatAverage(totalAverage(course, studentId), sys)],
+      ...course.categories.map((c) => [`Ø ${c.name} (${c.weight} %)`, formatAverage(categoryAverage(course, studentId, c.id), sys, course.rounding)]),
+      ['Ø Gesamt', formatAverage(totalAverage(course, studentId), sys, course.rounding)],
       [fg.overridden ? 'Zeugnisnote' : 'Vorschlag Zeugnisnote', fg.final === null ? '–' : formatGrade(fg.final, sys)],
       ...(Object.keys(EVENT_LABELS) as EventKind[]).map((k) => [EVENT_LABELS[k], String(counts[k])]),
     ],
