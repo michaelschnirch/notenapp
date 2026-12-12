@@ -1,4 +1,4 @@
-import type { Assessment, GradingKey, GradingSystem } from './model'
+import type { Assessment, GradingKey, GradingSystem, Rounding } from './model'
 
 /**
  * Standard-Notenschlüssel der Oberstufe (Mindestprozent je Punktzahl).
@@ -100,10 +100,37 @@ export function formatGrade(points: number | null | undefined, system: GradingSy
   return system === 'noten' ? pointsToNote(points) : deNumber(points)
 }
 
-/** Anzeige eines Durchschnitts (Punkte mit 2 Nachkommastellen bzw. Dezimalnote). */
-export function formatAverage(avg: number | null, system: GradingSystem): string {
+const EPS = 1e-9
+
+/**
+ * Durchschnitt als Zahl mit höchstens 2 Nachkommastellen (Punkte bzw. Dezimalnote).
+ *
+ * Mit `rounding` (Schnitte eines Schülers, aus denen die Zeugnisnote folgt) wird so gekürzt,
+ * dass die angezeigte Zahl nie auf der anderen Seite einer Rundungsgrenze landet als der
+ * echte Schnitt: 9,4975 P. erscheint als 9,49 (Zeugnis 9) und nicht als 9,50.
+ * Ohne `rounding` (z. B. Klassenschnitt einer Klausur) wird normal kaufmännisch gerundet.
+ */
+export function averageValue(avg: number, system: GradingSystem, rounding?: Rounding): number {
+  // Richtung in Punkten: kaufmännisch/abrunden → abschneiden, aufrunden → aufrunden, ohne → kaufmännisch
+  const dir = rounding === undefined ? 0 : rounding === 'aufrunden' ? 1 : -1
+  if (system === 'noten') {
+    // Höhere Punkte = bessere (kleinere) Note, die Richtung kehrt sich also um.
+    const note = Math.min(6, Math.max(1, (17 - avg) / 3))
+    return round2(note, -dir)
+  }
+  return round2(avg, dir)
+}
+
+function round2(v: number, dir: number): number {
+  const h = v * 100
+  const r = dir < 0 ? Math.floor(h + EPS) : dir > 0 ? Math.ceil(h - EPS) : Math.floor(h + 0.5 + EPS)
+  return r / 100 + 0 // + 0 macht aus -0 eine 0 (sonst Anzeige „-0,00“)
+}
+
+/** Anzeige eines Durchschnitts (Punkte mit 2 Nachkommastellen bzw. Dezimalnote), siehe averageValue. */
+export function formatAverage(avg: number | null, system: GradingSystem, rounding?: Rounding): string {
   if (avg === null) return '–'
-  const v = system === 'noten' ? pointsToDecimalNote(avg) : avg
+  const v = averageValue(avg, system, rounding)
   return v.toLocaleString('de-DE', { minimumFractionDigits: system === 'noten' ? 1 : 2, maximumFractionDigits: 2 })
 }
 

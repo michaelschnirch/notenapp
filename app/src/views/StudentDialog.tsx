@@ -133,12 +133,12 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
               <td>
                 Ø {c.name} ({c.weight} %)
               </td>
-              <td className="num">{formatAverage(categoryAverage(course, id, c.id), sys)}</td>
+              <td className="num">{formatAverage(categoryAverage(course, id, c.id), sys, course.rounding)}</td>
             </tr>
           ))}
           <tr>
             <td>Ø Gesamt</td>
-            <td className="num">{formatAverage(totalAverage(course, id), sys)}</td>
+            <td className="num">{formatAverage(totalAverage(course, id), sys, course.rounding)}</td>
           </tr>
           <tr className="strong">
             <td>Vorschlag Zeugnisnote</td>
