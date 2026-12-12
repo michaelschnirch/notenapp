@@ -37,7 +37,7 @@ jobs:
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          "$SDKM" "ndk;27.2.12479018" "platforms;android-36" "build-tools;35.0.0" > /dev/null
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
@@ -54,6 +54,14 @@ jobs:
       - run: npx tauri android init --ci
       - name: App-Icon übernehmen
         run: npx tauri icon src-tauri/icons/app-icon.png
+      - name: Biometrie-Plugin an neues Android-SDK anpassen
+        # tauri-android verlangt compileSdk 36, das Biometrie-Plugin bringt noch 34 mit.
+        run: |
+          cargo fetch --manifest-path src-tauri/Cargo.toml
+          for f in $(find ~/.cargo/registry/src -path '*tauri-plugin-biometry*/android/build.gradle*'); do
+            sed -i -E 's/compileSdk( =|) *[0-9]+/compileSdk = 36/' "$f"
+            grep -n compileSdk "$f"
+          done
       - name: App bauen
         run: npx tauri android build --ci --apk --target aarch64 --target armv7
       - name: APK signieren
