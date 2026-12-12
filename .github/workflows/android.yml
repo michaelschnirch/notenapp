@@ -9,6 +9,11 @@ name: Android-App bauen (APK)
 # Immer denselben Schlüssel verwenden, sonst lassen sich Updates nicht installieren.
 on:
   workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -32,10 +37,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
-      - name: Android-NDK installieren
+      - name: Android-SDK und NDK installieren
+        # Das Android-SDK ist auf den GitHub-Rechnern schon vorhanden; es fehlen nur NDK und Build-Tools.
         run: |
-          sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" "ndk;27.2.12479018" "platforms;android-36" "build-tools;35.0.0" > /dev/null
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
@@ -52,6 +59,14 @@ jobs:
       - run: npx tauri android init --ci
       - name: App-Icon übernehmen
         run: npx tauri icon src-tauri/icons/app-icon.png
+      - name: Biometrie-Plugin an neues Android-SDK anpassen
+        # tauri-android verlangt compileSdk 36, das Biometrie-Plugin bringt noch 34 mit.
+        run: |
+          cargo fetch --manifest-path src-tauri/Cargo.toml
+          for f in $(find ~/.cargo/registry/src -path '*tauri-plugin-biometry*/android/build.gradle*'); do
+            sed -i -E 's/compileSdk( =|) *[0-9]+/compileSdk = 36/' "$f"
+            grep -n compileSdk "$f"
+          done
       - name: App bauen
         run: npx tauri android build --ci --apk --target aarch64 --target armv7
       - name: APK signieren
@@ -72,3 +87,10 @@ jobs:
         with:
           name: Notenapp-Android
           path: app/dist-android/*.apk
+      - name: An den Release hängen (feste Dateinamen für Download-Links)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist-android/*.apk Notenapp-Android.apk
+          gh release upload "${{ github.event.release.tag_name }}" Notenapp-Android.apk --clobber

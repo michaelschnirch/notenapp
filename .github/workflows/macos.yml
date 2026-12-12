@@ -9,6 +9,11 @@ name: Mac-App bauen
 #   APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8  wie beim iPhone-Bau
 on:
   workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -83,3 +88,10 @@ jobs:
           name: Notenapp-Mac
           path: app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: An den Release hängen (feste Dateinamen für Download-Links)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg Notenapp-Mac.dmg
+          gh release upload "${{ github.event.release.tag_name }}" Notenapp-Mac.dmg --clobber
