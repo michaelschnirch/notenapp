@@ -20,13 +20,13 @@ jobs:
       APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
       APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Geheimnisse prüfen
         run: |
           for v in APPLE_DEVELOPMENT_TEAM APPLE_API_ISSUER APPLE_API_KEY; do
             if [ -z "${!v}" ]; then echo "::error::Secret $v fehlt"; exit 1; fi
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -70,7 +70,7 @@ jobs:
           echo "IPA: $IPA"
           xcrun altool --upload-app --type ios --file "$IPA" \
             --apiKey "$APPLE_API_KEY" --apiIssuer "$APPLE_API_ISSUER"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Notenapp-iPhone
           path: app/src-tauri/gen/apple/build/**/*.ipa

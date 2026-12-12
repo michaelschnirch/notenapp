@@ -26,7 +26,7 @@ jobs:
       APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
       APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Geheimnisse prüfen
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -68,7 +68,7 @@ jobs:
           KEYFILE="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY}.p8"
           printf '%s\n' "$P8" > "$KEYFILE"
           echo "APPLE_API_KEY_PATH=$KEYFILE" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -83,7 +83,7 @@ jobs:
       - name: App bauen, signieren und beglaubigen
         timeout-minutes: 120
         run: npx tauri build --target universal-apple-darwin --bundles dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Notenapp-Mac
           path: app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
