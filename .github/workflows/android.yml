@@ -1,0 +1,74 @@
+name: Android-App bauen (APK)
+
+# Baut eine signierte APK für Android-Handys (aarch64 und armv7).
+# Ergebnis: "Actions" → dieser Lauf → "Artifacts" → Notenapp-Android (.apk).
+# Einmalig nötig (Repository → Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE           Signierschlüssel (.jks) als base64-Text
+#   ANDROID_KEYSTORE_PASSWORD  Passwort des Schlüssels
+#   ANDROID_KEY_ALIAS          Name des Schlüssels (notenapp)
+# Immer denselben Schlüssel verwenden, sonst lassen sich Updates nicht installieren.
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    env:
+      ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Geheimnisse prüfen
+        run: |
+          for v in ANDROID_KEYSTORE ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v fehlt"; exit 1; fi
+          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - name: Android-NDK installieren
+        run: |
+          sdkmanager "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - run: npm ci
+      - run: npx tauri android init --ci
+      - name: App-Icon übernehmen
+        run: npx tauri icon src-tauri/icons/app-icon.png
+      - name: App bauen
+        run: npx tauri android build --ci --apk --target aarch64 --target armv7
+      - name: APK signieren
+        run: |
+          UNSIGNED=$(find src-tauri/gen/android/app/build/outputs/apk -name '*-release-unsigned.apk' | head -1)
+          echo "APK: $UNSIGNED"
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          printf '%s' "$ANDROID_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          VERSION=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          mkdir -p dist-android
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" --key-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --out "dist-android/Notenapp_${VERSION}_android.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "dist-android/Notenapp_${VERSION}_android.apk"
+          rm "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Notenapp-Android
+          path: app/dist-android/*.apk
