@@ -1,6 +1,6 @@
 // Export der Notenliste als PDF und Excel, Notenspiegel als PDF (F19).
 // Die großen Bibliotheken werden erst beim Klick geladen, damit die App schnell startet.
-import { assessmentStats, categoryAverage, eventCounts, finalGrade, studentSeries, totalAverage } from './calc'
+import { assessmentStats, belowLabel, categoryAverage, eventCounts, finalGrade, studentSeries, totalAverage } from './calc'
 import { dateStamp, downloadFile } from './files'
 import { averageValue, formatAverage, formatGrade } from './grading'
 import { EVENT_LABELS, type Course, type EventKind } from './model'
@@ -97,12 +97,13 @@ export async function makePdf(course: Course) {
     doc.setFontSize(13)
     doc.setTextColor(0)
     doc.text(`Notenspiegel · ${title(course)}`, 14, 15)
-    const pts = Array.from({ length: 16 }, (_, i) => 15 - i)
+    const heads = spiegelHeads(course)
     autoTable(doc, {
-      head: [['Leistung', 'Datum', 'bewertet', 'Ø', '< 5 P.', ...pts.map((p) => formatGrade(p, course.system))]],
+      head: [['Leistung', 'Datum', 'bewertet', 'Ø', belowLabel(course.system, true), ...heads]],
       body: course.assessments.map((a) => {
         const st = assessmentStats(course, a.id)
-        return [a.title, deDate(a.date), String(st.count), formatAverage(st.average, course.system), String(st.below5), ...pts.map((p) => (st.distribution[p] ? String(st.distribution[p]) : ''))]
+        const b = [...st.buckets].reverse()
+        return [a.title, deDate(a.date), String(st.count), formatAverage(st.average, course.system), String(st.below5), ...b.map((x) => (x.count ? String(x.count) : ''))]
       }),
       startY: 21,
       theme: 'grid',
@@ -113,6 +114,13 @@ export async function makePdf(course: Course) {
     })
   }
   return doc
+}
+
+/** Spaltenköpfe des Notenspiegels, beste Stufe zuerst. */
+function spiegelHeads(course: Course): string[] {
+  return assessmentStats(course, '')
+    .buckets.map((b) => b.label)
+    .reverse()
 }
 
 function footer(doc: import('jspdf').jsPDF) {
@@ -140,20 +148,21 @@ export async function exportSpiegelPdf(course: Course, assessmentId: string) {
   doc.setTextColor(0)
   doc.setFontSize(11)
   doc.text(
-    `Durchschnitt: ${formatAverage(st.average, course.system)}   ·   bewertet: ${st.count}   ·   unter 5 Punkten: ${st.below5}`,
+    `Durchschnitt: ${formatAverage(st.average, course.system)}   ·   bewertet: ${st.count}   ·   ${belowLabel(course.system)}: ${st.below5}`,
     20,
     39,
   )
 
-  // Balken 15 … 0
+  // Balken von der besten zur schlechtesten Stufe
+  const bk = [...st.buckets].reverse()
   const x0 = 20
   const base = 110
   const maxH = 55
-  const bw = 10.6
-  const max = Math.max(1, ...st.distribution)
-  for (let i = 0; i < 16; i++) {
-    const p = 15 - i
-    const n = st.distribution[p]
+  const bw = bk.length > 6 ? 10.6 : 20
+  const max = Math.max(1, ...bk.map((b) => b.count))
+  for (let i = 0; i < bk.length; i++) {
+    const p = bk[i].points
+    const n = bk[i].count
     const h = (n / max) * maxH
     const x = x0 + i * bw
     const c = p >= 10 ? [11, 94, 71] : p >= 5 ? [176, 125, 20] : [180, 60, 20]
@@ -163,15 +172,14 @@ export async function exportSpiegelPdf(course: Course, assessmentId: string) {
     doc.setTextColor(0)
     if (n) doc.text(String(n), x + bw / 2, base - h - 1.5, { align: 'center' })
     doc.setTextColor(90)
-    doc.text(formatGrade(p, course.system), x + bw / 2, base + 5, { align: 'center' })
+    doc.text(bk[i].label, x + bw / 2, base + 5, { align: 'center' })
   }
   doc.setDrawColor(180)
-  doc.line(x0, base, x0 + 16 * bw, base)
+  doc.line(x0, base, x0 + bk.length * bw, base)
 
-  const pts = Array.from({ length: 16 }, (_, i) => 15 - i)
   autoTable(doc, {
-    head: [pts.map((p) => formatGrade(p, course.system))],
-    body: [pts.map((p) => String(st.distribution[p]))],
+    head: [bk.map((b) => b.label)],
+    body: [bk.map((b) => String(b.count))],
     startY: base + 12,
     theme: 'grid',
     styles: { fontSize: 9, halign: 'center', cellWidth: bw },
@@ -218,8 +226,7 @@ export async function makeExcel(course: Course): Promise<ArrayBuffer> {
     }
 
   const sp = wb.addWorksheet('Notenspiegel')
-  const pts = Array.from({ length: 16 }, (_, i) => 15 - i)
-  const h2 = sp.addRow(['Leistung', 'Art', 'Datum', 'Faktor', 'bewertet', 'Durchschnitt', 'unter 5 P.', ...pts.map((p) => formatGrade(p, course.system))])
+  const h2 = sp.addRow(['Leistung', 'Art', 'Datum', 'Faktor', 'bewertet', 'Durchschnitt', belowLabel(course.system, true), ...spiegelHeads(course)])
   h2.font = { bold: true }
   for (const a of course.assessments) {
     const st = assessmentStats(course, a.id)
@@ -231,7 +238,7 @@ export async function makeExcel(course: Course): Promise<ArrayBuffer> {
       st.count,
       st.average === null ? null : averageValue(st.average, course.system),
       st.below5,
-      ...pts.map((p) => st.distribution[p]),
+      ...[...st.buckets].reverse().map((b) => b.count),
     ])
   }
   sp.getColumn(1).width = 22

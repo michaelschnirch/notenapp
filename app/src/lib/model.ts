@@ -1,8 +1,11 @@
 // Datenmodell der Notenapp. Alle Noten werden intern als Punkte 0–15 gespeichert,
 // auch in Kursen mit Notensystem 1–6 (dort wird nur anders angezeigt und eingegeben).
 // Halbe Punkte (z. B. 9,5 = Note 2,5) sind erlaubt; Zeugnisnoten bleiben ganze Punkte.
+// Viertelnoten-Kurse rechnen linear Punkte = 18 − 3·Note (1 = 15 P., 6 = 0 P., ein Viertel = 0,75 P.),
+// damit alle 21 Stufen von 1 bis 6 in 0–15 passen; ihre Zeugnisnote ist eine ganze Note.
 
-export type GradingSystem = 'punkte' | 'noten'
+/** punkte: 0–15 · noten: 1–6 mit Tendenz (2- = 2,33) · viertel: 1–6 in Viertelschritten (2- = 2,25, 2-3 = 2,5) */
+export type GradingSystem = 'punkte' | 'noten' | 'viertel'
 
 /** Wie der Gesamtdurchschnitt auf eine Zeugnis-Punktzahl gerundet wird (F10). */
 export type Rounding = 'kaufmaennisch' | 'abrunden' | 'aufrunden'

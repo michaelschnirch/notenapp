@@ -1,6 +1,6 @@
 import type { AppData } from './model'
 import { isApp } from './platform'
-import { DEFAULT_KEY } from './grading'
+import { defaultKey } from './grading'
 
 /** Datei speichern: in der App mit „Speichern unter“, im Browser als Download. */
 export async function downloadFile(name: string, content: string | Blob, type = 'application/json') {
@@ -43,7 +43,7 @@ export function normalizeData(x: unknown): AppData | null {
     c.subject = str(c.subject)
     c.schoolYear = str(c.schoolYear)
     c.term = c.term === 2 ? 2 : 1
-    c.system = c.system === 'noten' ? 'noten' : 'punkte'
+    c.system = c.system === 'noten' || c.system === 'viertel' ? c.system : 'punkte'
     c.rounding = (['kaufmaennisch', 'abrunden', 'aufrunden'] as const).includes(c.rounding) ? c.rounding : 'kaufmaennisch'
     c.categories = Array.isArray(c.categories)
       ? c.categories.filter((k) => k && typeof k.id === 'string').map((k) => ({ ...k, name: str(k.name), weight: Math.max(0, Number(k.weight) || 0) }))
@@ -56,7 +56,7 @@ export function normalizeData(x: unknown): AppData | null {
     for (const col of Object.values(c.grades))
       for (const [sid, g] of Object.entries(col ?? {})) {
         const p = g?.points
-        if (p !== null && !(Number.isInteger(p * 2) && p >= 0 && p <= 15)) delete col[sid] // ganze und halbe Punkte
+        if (p !== null && !(Number.isInteger(p * 4) && p >= 0 && p <= 15)) delete col[sid] // ganze, halbe und Viertelnoten-Punkte (0,75er)
       }
     c.overrides = c.overrides && typeof c.overrides === 'object' ? c.overrides : {}
     for (const [sid, o] of Object.entries(c.overrides))
@@ -68,7 +68,7 @@ export function normalizeData(x: unknown): AppData | null {
         ? list.filter((e) => e && typeof e.id === 'string' && ['fehlt-e', 'fehlt-u', 'hausaufgabe'].includes(e.kind))
         : []
     c.archived = c.archived === true
-    if (!Array.isArray(c.gradingKey) || c.gradingKey.length !== 16) c.gradingKey = [...DEFAULT_KEY]
+    if (!Array.isArray(c.gradingKey) || c.gradingKey.length !== (c.system === 'viertel' ? 21 : 16)) c.gradingKey = defaultKey(c.system)
     c.createdAt = Number(c.createdAt) || Date.now()
     c.updatedAt = Number(c.updatedAt) || c.createdAt
   }

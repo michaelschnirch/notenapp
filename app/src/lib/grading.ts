@@ -6,6 +6,57 @@ import type { Assessment, GradingKey, GradingSystem, Rounding } from './model'
  */
 export const DEFAULT_KEY: GradingKey = [0, 20, 27, 33, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95]
 
+/**
+ * Viertelnoten (Notensystem „viertel“): Index k = 0…20, Note = 6 − k/4, Punkte = 0,75·k.
+ * 2- = 2,25, 2-3 = 2,5, 3+ = 2,75.
+ */
+export const VIERTEL_LABELS = ['6', '6+', '5-6', '5-', '5', '5+', '4-5', '4-', '4', '4+', '3-4', '3-', '3', '3+', '2-3', '2-', '2', '2+', '1-2', '1-', '1']
+
+/**
+ * Standard-Notenschlüssel für Viertelnoten (Mindestprozent je Stufe, Index wie VIERTEL_LABELS).
+ * Ganze Noten: 1 ab 92 %, 2 ab 81 %, 3 ab 67 %, 4 ab 50 %, 5 ab 30 %; die Viertel teilen diese Bereiche.
+ * Halbe Noten wie 2-3 gehören zur schlechteren ganzen Note (Zeugnisregel). Pro Kurs änderbar.
+ */
+export const VIERTEL_KEY: GradingKey = [0, 10, 20, 30, 35, 40, 45, 50, 55, 59, 63, 67, 71, 74, 78, 81, 84, 86, 89, 92, 96]
+
+/** Standard-Notenschlüssel je Notensystem. */
+export const defaultKey = (system: GradingSystem): GradingKey => [...(system === 'viertel' ? VIERTEL_KEY : DEFAULT_KEY)]
+
+/** Punkte zur Stufe i eines Notenschlüssels (Viertel-Schlüssel haben 21 Stufen à 0,75 P.). */
+const keyPoints = (i: number, key: GradingKey) => (key.length === VIERTEL_LABELS.length ? i * 0.75 : i)
+
+/** Viertelnoten: Punkte → Note (15 → 1, 0 → 6). */
+export const viertelNote = (points: number) => 6 - points / 3
+
+/** Viertelnoten: Note → Punkte, auf Viertel gerundet und auf 1–6 begrenzt (2,3 → 2,25 → 11,25 P.). */
+export function viertelPoints(note: number): number {
+  const n = Math.min(6, Math.max(1, Math.round(note * 4) / 4))
+  return 18 - 3 * n
+}
+
+/** Viertelnoten: Bezeichnung zu einer gespeicherten Punktzahl, z. B. 11,25 → "2-". */
+export function viertelLabel(points: number): string {
+  const k = Math.min(20, Math.max(0, Math.round(points / 0.75)))
+  return VIERTEL_LABELS[k]
+}
+
+/** Ganze Zeugnisnote eines Viertelnoten-Kurses als Note 1–6: ab x,5 die schlechtere (2,5 → 3). */
+export function viertelWholeNote(avgPoints: number): number {
+  return Math.min(6, Math.max(1, Math.floor(viertelNote(avgPoints) + 0.5 + 1e-9)))
+}
+
+/**
+ * Rechnet eine gespeicherte Punktzahl beim Wechsel des Notensystems um, damit die Note gleich bleibt.
+ * Punkte/Tendenz nutzen 17 − 3·Note (6 = 0 P.), Viertel 18 − 3·Note.
+ */
+export function convertPoints(points: number, from: GradingSystem, to: GradingSystem): number {
+  const fromV = from === 'viertel'
+  const toV = to === 'viertel'
+  if (fromV === toV) return points
+  if (toV) return viertelPoints(points <= 0 ? 6 : (17 - points) / 3)
+  return snapHalf(17 - 3 * viertelNote(points))
+}
+
 const NOTE_LABELS = ['6', '5-', '5', '5+', '4-', '4', '4+', '3-', '3', '3+', '2-', '2', '2+', '1-', '1', '1+']
 
 /** Rundet auf halbe Punkte (z. B. 10,3 → 10,5) und begrenzt auf 0–15. */
@@ -53,8 +104,8 @@ export function decimalNoteToPoints(note: number): number {
 
 /** Prozent → Punkte über den Notenschlüssel (F5). */
 export function percentToPoints(percent: number, key: GradingKey = DEFAULT_KEY): number {
-  for (let p = 15; p >= 0; p--) {
-    if (percent >= key[p]) return p
+  for (let i = key.length - 1; i >= 0; i--) {
+    if (percent >= key[i]) return keyPoints(i, key)
   }
   return 0
 }
@@ -77,6 +128,17 @@ export function parseGradeInput(
     if (!Number.isFinite(pct) || pct < 0 || pct > 100) return undefined
     return percentToPoints(pct, key)
   }
+  if (system === 'viertel') {
+    // Viertelnoten: "2-" (2,25), "2-3" oder "2/3" (2,5), "3+" (2,75), "2" oder Dezimalnote wie "2,25"
+    const label = s.replace(/[–−]/g, '-').replace('/', '-')
+    const k = VIERTEL_LABELS.indexOf(label)
+    if (k >= 0) return k * 0.75
+    if (/^\d(\.\d{1,2})?$/.test(s)) {
+      const n = Number(s)
+      return n < 1 || n > 6 ? undefined : viertelPoints(n)
+    }
+    return undefined
+  }
   if (/^[1-6][+\-–−]$/.test(s)) return noteToPoints(s) ?? undefined
   // Halbe Note als "2-3" oder "2/3" (= 2,5)
   const range = /^([1-5])[-–−/]([2-6])$/.exec(s)
@@ -97,6 +159,7 @@ export function parseGradeInput(
 /** Anzeige einer gespeicherten Punktzahl je nach Notensystem. */
 export function formatGrade(points: number | null | undefined, system: GradingSystem): string {
   if (points === null || points === undefined) return ''
+  if (system === 'viertel') return viertelLabel(points)
   return system === 'noten' ? pointsToNote(points) : deNumber(points)
 }
 
@@ -112,6 +175,10 @@ const EPS = 1e-9
  */
 export function averageValue(avg: number, system: GradingSystem, rounding?: Rounding): number {
   // Richtung in Punkten: kaufmännisch/abrunden → abschneiden, aufrunden → aufrunden, ohne → kaufmännisch
+  if (system === 'viertel') {
+    // Zeugnis: ab x,5 die schlechtere Note. Abschneiden hält 2,4999 bei 2,49 (Zeugnis 2).
+    return round2(Math.min(6, Math.max(1, viertelNote(avg))), rounding === undefined ? 0 : -1)
+  }
   const dir = rounding === undefined ? 0 : rounding === 'aufrunden' ? 1 : -1
   if (system === 'noten') {
     // Höhere Punkte = bessere (kleinere) Note, die Richtung kehrt sich also um.
@@ -131,7 +198,7 @@ function round2(v: number, dir: number): number {
 export function formatAverage(avg: number | null, system: GradingSystem, rounding?: Rounding): string {
   if (avg === null) return '–'
   const v = averageValue(avg, system, rounding)
-  return v.toLocaleString('de-DE', { minimumFractionDigits: system === 'noten' ? 1 : 2, maximumFractionDigits: 2 })
+  return v.toLocaleString('de-DE', { minimumFractionDigits: system === 'punkte' ? 2 : 1, maximumFractionDigits: 2 })
 }
 
 /** Farbstufe für die Farbcodierung (B10): gut ab 10, mittel 5–9, schwach unter 5. */

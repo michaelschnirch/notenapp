@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PROVIDERS, webdavUrl, type ProviderId } from '../lib/sync/presets'
 import { formatGrade } from '../lib/grading'
+import type { GradingSystem } from '../lib/model'
 import { useStore } from '../lib/store'
 import { describeConflict, type Conflict } from '../lib/sync/merge'
 import { connect, disconnect, resolveConflict, syncNow, useSync } from '../lib/sync/engine'
@@ -36,7 +37,7 @@ export function SyncBadge({ onClick }: { onClick?: () => void }) {
   )
 }
 
-function describeValue(key: string, v: unknown, system: 'punkte' | 'noten'): string {
+function describeValue(key: string, v: unknown, system: GradingSystem): string {
   if (v === undefined) return 'gelöscht'
   const kind = key.split('/')[2]
   const o = v as Record<string, unknown>

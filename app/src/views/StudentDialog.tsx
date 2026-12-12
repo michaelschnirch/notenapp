@@ -25,7 +25,7 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
   const [lastName, setLastName] = useState(s?.lastName ?? '')
   const [firstName, setFirstName] = useState(s?.firstName ?? '')
   const [ovOn, setOvOn] = useState(fg.overridden)
-  const [ovPoints, setOvPoints] = useState<number>(course.overrides[id]?.points ?? fg.suggested ?? 10)
+  const [ovPoints, setOvPoints] = useState<number>(course.overrides[id]?.points ?? fg.suggested ?? (course.system === 'viertel' ? 9 : 10))
   const [reason, setReason] = useState(course.overrides[id]?.reason ?? '')
   if (!s) return null
   const notes = course.studentNotes[id] ?? []
@@ -161,7 +161,7 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
           <label>
             Zeugnisnote
             <select value={ovPoints} onChange={(e) => setOvPoints(Number(e.target.value))}>
-              {Array.from({ length: 16 }, (_, p) => 15 - p).map((p) => (
+              {(sys === 'viertel' ? [15, 12, 9, 6, 3, 0] : Array.from({ length: 16 }, (_, p) => 15 - p)).map((p) => (
                 <option key={p} value={p}>
                   {formatGrade(p, sys)}
                   {sys === 'punkte' ? ' Punkte' : ''}

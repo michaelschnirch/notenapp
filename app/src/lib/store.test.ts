@@ -62,3 +62,44 @@ describe('Klausur mit Aufgabenpunkten (F8)', () => {
     expect(get().grades[aId][sid].points).toBeNull()
   })
 })
+
+describe('Mündliche Schnellnoten', () => {
+  it('zwei Noten am selben Tag zählen beide', async () => {
+    const { totalAverage } = await import('./calc')
+    const st = useStore.getState()
+    const id = st.addCourse({ name: 'M1', subject: 'Mathe', schoolYear: '2026/27', term: 1 }, [
+      { lastName: 'Adler', firstName: 'Anna' },
+      { lastName: 'Berg', firstName: 'Ben' },
+    ])
+    const c0 = useStore.getState().data.courses.find((x) => x.id === id)!
+    const [a, b] = c0.students
+    st.quickOral(id, a.id, 12)
+    st.quickOral(id, b.id, 6)
+    st.quickOral(id, a.id, 9)
+    const c = useStore.getState().data.courses.find((x) => x.id === id)!
+    const oral = c.assessments.filter((x) => x.type === 'Mündlich')
+    expect(oral).toHaveLength(2) // Ben steht mit in der ersten Spalte, Annas zweite Note in einer neuen
+    expect(oral[1].title).toMatch(/^Mündl\. \d\d\.\d\d\. \(2\)$/)
+    expect(oral.map((x) => c.grades[x.id]?.[a.id]?.points)).toEqual([12, 9])
+    expect(totalAverage(c, a.id)).toBe(10.5)
+    expect(totalAverage(c, b.id)).toBe(6)
+  })
+})
+
+describe('Notensystem wechseln', () => {
+  it('rechnet Noten und Schlüssel beim Wechsel zu Viertelnoten um', () => {
+    const st = useStore.getState()
+    const id = st.addCourse({ name: 'E1', subject: 'Englisch', schoolYear: '2026/27', term: 1, system: 'noten' }, [{ lastName: 'Adler', firstName: 'Anna' }])
+    const c0 = useStore.getState().data.courses.find((x) => x.id === id)!
+    const aId = st.addAssessment(id, { title: 'Test', type: 'Test', categoryId: c0.categories[0].id, date: '2026-10-01', factor: 1 })
+    st.setGrade(id, aId, c0.students[0].id, 9.5) // Note 2,5
+    st.setOverride(id, c0.students[0].id, { points: 11, reason: 'x' }) // Note 2
+    st.updateCourse(id, { system: 'viertel' })
+    const c = useStore.getState().data.courses.find((x) => x.id === id)!
+    expect(c.grades[aId][c0.students[0].id].points).toBe(10.5) // 2-3
+    expect(c.overrides[c0.students[0].id].points).toBe(12) // 2
+    expect(c.gradingKey).toHaveLength(21)
+    const v = st.addCourse({ name: 'E2', subject: 'Englisch', schoolYear: '2026/27', term: 1, system: 'viertel' }, [])
+    expect(useStore.getState().data.courses.find((x) => x.id === v)!.gradingKey).toHaveLength(21)
+  })
+})

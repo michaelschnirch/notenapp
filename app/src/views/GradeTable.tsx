@@ -154,7 +154,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
               </strong>{' '}
               · {selA.title}
               {selG?.points != null &&
-                ` · ${sys === 'punkte' ? `${formatGrade(selG.points, 'punkte')} P. (${pointsToNote(selG.points)})` : pointsToNote(selG.points)}`}
+                ` · ${sys === 'punkte' ? `${formatGrade(selG.points, 'punkte')} P. (${pointsToNote(selG.points)})` : formatGrade(selG.points, sys)}`}
             </span>
             {selA.tasks?.length ? (
               <button className="secondary small" onClick={() => onEnterTasks(selA.id)}>
