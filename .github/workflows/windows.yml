@@ -4,11 +4,16 @@ name: Windows-App bauen
 # "Actions" → dieser Lauf → "Artifacts" → Notenapp-Windows.
 on:
   workflow_dispatch:
+  release:
+    types: [published]
   push:
     branches: [main]
     paths: ['app/**', '.github/workflows/windows.yml']
   pull_request:
     paths: ['app/src-tauri/**', '.github/workflows/windows.yml']
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -36,3 +41,12 @@ jobs:
             app/src-tauri/target/release/bundle/nsis/*.exe
             app/src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+      - name: An den Release hängen (feste Dateinamen für Download-Links)
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp src-tauri/target/release/bundle/nsis/*.exe Notenapp-Windows-Setup.exe
+          cp src-tauri/target/release/bundle/msi/*.msi Notenapp-Windows.msi
+          gh release upload "${{ github.event.release.tag_name }}" Notenapp-Windows-Setup.exe Notenapp-Windows.msi --clobber

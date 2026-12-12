@@ -9,6 +9,11 @@ name: Android-App bauen (APK)
 # Immer denselben Schlüssel verwenden, sonst lassen sich Updates nicht installieren.
 on:
   workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -82,3 +87,10 @@ jobs:
         with:
           name: Notenapp-Android
           path: app/dist-android/*.apk
+      - name: An den Release hängen (feste Dateinamen für Download-Links)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist-android/*.apk Notenapp-Android.apk
+          gh release upload "${{ github.event.release.tag_name }}" Notenapp-Android.apk --clobber
