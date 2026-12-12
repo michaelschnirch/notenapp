@@ -1,24 +1,28 @@
 import { useState } from 'react'
-import { formatGrade, gradeLevel } from '../lib/grading'
-import type { Course, Student } from '../lib/model'
+import { HALF_NOTES, formatGrade, gradeLevel } from '../lib/grading'
+import { EVENT_LABELS, type Course, type EventKind, type Student } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
 
-type Mode = 'start' | 'oral' | 'note'
+type Mode = 'start' | 'oral' | 'note' | 'event'
 
 /**
  * Startseite „Jetzt“ fürs Handy (B5–B7, F15): aktueller Kurs und Schnellaktionen.
  * Mündliche Note in drei Tipps: Aktion → Schüler → Punkte.
  */
 export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void; onNewCourse: () => void }) {
-  const courses = useStore((s) => s.data.courses)
+  const allCourses = useStore((s) => s.data.courses)
+  // Im Unterricht nur aktuelle Kurse, archivierte sind nur lesbar (F22)
+  const courses = allCourses.filter((c) => !c.archived)
   const lastId = useStore((s) => s.data.settings.lastCourseId)
   const updateSettings = useStore((s) => s.updateSettings)
   const quickOral = useStore((s) => s.quickOral)
   const addStudentNote = useStore((s) => s.addStudentNote)
+  const addEvent = useStore((s) => s.addEvent)
   const course = courses.find((c) => c.id === lastId) ?? courses[0]
   const [mode, setMode] = useState<Mode>('start')
   const [student, setStudent] = useState<Student | null>(null)
   const [text, setText] = useState('')
+  const [half, setHalf] = useState(false)
 
   if (!course) return null
   const today = todayIso()
@@ -58,6 +62,9 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
           <button className="big primary" onClick={() => setMode('oral')}>
             <span className="big-ico">🗣️</span> Mündliche Note
           </button>
+          <button className="big" onClick={() => setMode('event')}>
+            <span className="big-ico">🚪</span> Fehlzeit / Hausaufgabe
+          </button>
           <button className="big" onClick={() => setMode('note')}>
             <span className="big-ico">📝</span> Notiz
           </button>
@@ -75,7 +82,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
               ‹ Zurück
             </button>
             <strong>
-              {mode === 'oral' ? 'Mündliche Note' : 'Notiz'}
+              {mode === 'oral' ? 'Mündliche Note' : mode === 'event' ? 'Fehlzeit / Hausaufgabe' : 'Notiz'}
               {student && ` · ${student.firstName} ${student.lastName}`}
             </strong>
           </div>
@@ -92,17 +99,44 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
           )}
 
           {student && mode === 'oral' && (
-            <div className="pad" aria-label="Punkte wählen">
-              {Array.from({ length: 16 }, (_, i) => 15 - i).map((p) => (
+            <>
+              <div className="pad-mode" role="group" aria-label="Ganze oder halbe Werte">
+                <button className={half ? 'chip' : 'chip on'} aria-pressed={!half} onClick={() => setHalf(false)}>
+                  Ganze
+                </button>
+                <button className={half ? 'chip on' : 'chip'} aria-pressed={half} onClick={() => setHalf(true)}>
+                  {course.system === 'noten' ? 'Halbe Noten' : 'Halbe Punkte'}
+                </button>
+              </div>
+              <div className="pad" aria-label="Punkte wählen">
+                {padValues(course, half).map((p) => (
+                  <button
+                    key={p}
+                    className={`pad-btn lvl-${gradeLevel(p)}`}
+                    onClick={() => {
+                      quickOral(course.id, student.id, p)
+                      setStudent(null)
+                    }}
+                  >
+                    {formatGrade(p, course.system)}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {student && mode === 'event' && (
+            <div className="quick" aria-label="Was eintragen?">
+              {(Object.keys(EVENT_LABELS) as EventKind[]).map((k) => (
                 <button
-                  key={p}
-                  className={`pad-btn lvl-${gradeLevel(p)}`}
+                  key={k}
+                  className="big"
                   onClick={() => {
-                    quickOral(course.id, student.id, p)
+                    addEvent(course.id, student.id, k)
                     setStudent(null)
                   }}
                 >
-                  {formatGrade(p, course.system)}
+                  <span className="big-ico">{EVENT_ICONS[k]}</span> {EVENT_LABELS[k]}
                 </button>
               ))}
             </div>
@@ -128,6 +162,15 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
       )}
     </div>
   )
+}
+
+export const EVENT_ICONS: Record<EventKind, string> = { 'fehlt-e': '🩺', 'fehlt-u': '⛔', hausaufgabe: '📚' }
+
+/** Werte für das Tipp-Feld: ganze Punkte 15…0 oder halbe Werte (14,5…0,5 bzw. Noten 1,5…5,5). */
+function padValues(course: Course, half: boolean): number[] {
+  if (!half) return Array.from({ length: 16 }, (_, i) => 15 - i)
+  if (course.system === 'noten') return HALF_NOTES.map((h) => h.points)
+  return Array.from({ length: 15 }, (_, i) => 14.5 - i)
 }
 
 function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Student) => number | null; onPick: (s: Student) => void }) {
@@ -157,6 +200,7 @@ function TodayCard({ course, oralId }: { course: Course; oralId?: string }) {
       })
     : []
   const notes = course.students.flatMap((s) => (course.studentNotes[s.id] ?? []).filter((n) => n.date === today).map((n) => ({ s, n })))
+  const events = course.students.flatMap((s) => (course.events?.[s.id] ?? []).filter((e) => e.date === today).map((e) => ({ s, e })))
   return (
     <section className="today card">
       <div className="today-head">
@@ -169,7 +213,7 @@ function TodayCard({ course, oralId }: { course: Course; oralId?: string }) {
         </div>
         <span className="today-date">{new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
       </div>
-      {oral.length === 0 && notes.length === 0 ? (
+      {oral.length === 0 && notes.length === 0 && events.length === 0 ? (
         <p className="hint today-empty">Heute noch nichts erfasst.</p>
       ) : (
         <ul className="today-list">
@@ -179,6 +223,14 @@ function TodayCard({ course, oralId }: { course: Course; oralId?: string }) {
                 {s.firstName} {s.lastName}
               </span>
               <span className={`pill lvl-${gradeLevel(p)}`}>{formatGrade(p, course.system)}</span>
+            </li>
+          ))}
+          {events.map(({ s, e }) => (
+            <li key={'e' + e.id}>
+              <span>
+                {s.firstName} {s.lastName}: <span className="hint">{EVENT_LABELS[e.kind]}</span>
+              </span>
+              <span aria-hidden="true">{EVENT_ICONS[e.kind]}</span>
             </li>
           ))}
           {notes.map(({ s, n }) => (

@@ -38,6 +38,19 @@ export function SettingsView() {
           Noten farbig markieren (ab 10 Punkten grün, 5–9 gelb, unter 5 rot)
         </label>
       </section>
+      <section className="card shortcuts">
+        <h3>Tastaturkürzel am Computer</h3>
+        <p className="hint">Auf dem Mac ⌘ statt Strg.</p>
+        <table className="mini">
+          <tbody>
+            <tr><td>Strg+K oder Strg+F</td><td>Suchen (Schüler, Kurs, Leistung)</td></tr>
+            <tr><td>Strg+L</td><td>Neue Leistung</td></tr>
+            <tr><td>Strg+E</td><td>Exportieren</td></tr>
+            <tr><td>Enter, Tab, Pfeiltasten</td><td>In der Notentabelle weiterspringen</td></tr>
+            <tr><td>Esc</td><td>Fenster schließen</td></tr>
+          </tbody>
+        </table>
+      </section>
       <SecuritySection />
       <BackupSection />
       <ExportSection />

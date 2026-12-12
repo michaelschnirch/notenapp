@@ -12,7 +12,7 @@ const course = (): Course => ({
     { id: 'k2', title: 'Klausur 2', type: 'Klausur', categoryId: 's', date: '2026-11-01', factor: 2 },
   ],
   grades: { k1: { a: { points: 10, updatedAt: 1 }, b: { points: 5, updatedAt: 1 } } },
-  overrides: {}, studentNotes: {}, gradingKey: DEFAULT_KEY, createdAt: 0, updatedAt: 0,
+  overrides: {}, studentNotes: {}, events: {}, gradingKey: DEFAULT_KEY, createdAt: 0, updatedAt: 0,
 })
 const data = (c = course()): AppData => ({ version: 1, courses: [c], settings: { colorCoding: true, theme: 'system' } })
 const S = data().settings
@@ -21,6 +21,12 @@ describe('Zerlegen und Zusammensetzen', () => {
   it('ergibt wieder dieselben Daten', () => {
     const d = data()
     expect(unflatten(flatten(d), S)).toEqual(d)
+  })
+  it('gleicht Fehlzeiten, Hausaufgaben und Archiv mit ab', () => {
+    const c = course()
+    c.archived = true
+    c.events = { a: [{ id: 'e1', date: '2026-11-02', kind: 'fehlt-u' }, { id: 'e2', date: '2026-11-03', kind: 'hausaufgabe' }] }
+    expect(unflatten(flatten(data(c)), S)).toEqual(data(c))
   })
 })
 

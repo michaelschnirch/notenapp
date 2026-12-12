@@ -7,13 +7,13 @@
 //  - beide verschieden geändert → Konflikt: die neuere Änderung gilt vorläufig,
 //    der Konflikt wird angezeigt und kann von Hand entschieden werden (nie still überschrieben).
 import { sortStudents } from '../calc'
-import type { AppData, Assessment, Course, Grade, Override, Student, StudentNote } from '../model'
+import type { AppData, Assessment, Course, Grade, Override, Student, StudentEvent, StudentNote } from '../model'
 
 export type Flat = Record<string, unknown>
 
 type CourseMeta = Pick<
   Course,
-  'name' | 'subject' | 'schoolYear' | 'term' | 'system' | 'rounding' | 'gradingKey' | 'categories' | 'createdAt'
+  'name' | 'subject' | 'schoolYear' | 'term' | 'system' | 'rounding' | 'gradingKey' | 'categories' | 'createdAt' | 'archived'
 >
 type AssessmentEntry = Omit<Assessment, 'id'>
 
@@ -32,6 +32,7 @@ export function flatten(d: AppData): Flat {
       gradingKey: c.gradingKey,
       categories: c.categories,
       createdAt: c.createdAt,
+      ...(c.archived ? { archived: true } : {}),
     }
     f[`${p}/meta`] = meta
     f[`${p}/order`] = c.assessments.map((a) => a.id)
@@ -45,6 +46,8 @@ export function flatten(d: AppData): Flat {
     for (const [sid, o] of Object.entries(c.overrides)) f[`${p}/o/${sid}`] = o
     for (const [sid, list] of Object.entries(c.studentNotes ?? {}))
       for (const n of list) f[`${p}/n/${sid}/${n.id}`] = { date: n.date, text: n.text }
+    for (const [sid, list] of Object.entries(c.events ?? {}))
+      for (const e of list) f[`${p}/e/${sid}/${e.id}`] = { date: e.date, kind: e.kind }
   }
   return f
 }
@@ -66,6 +69,7 @@ export function unflatten(f: Flat, settings: AppData['settings'], courseOrder: s
       grades: {},
       overrides: {},
       studentNotes: {},
+      events: {},
     })
   }
   const assessments = new Map<string, Map<string, Assessment>>()
@@ -92,6 +96,9 @@ export function unflatten(f: Flat, settings: AppData['settings'], courseOrder: s
       case 'n':
         ;(c.studentNotes[parts[3]] ??= []).push({ id: parts[4], ...(v as Omit<StudentNote, 'id'>) })
         break
+      case 'e':
+        ;((c.events ??= {})[parts[3]] ??= []).push({ id: parts[4], ...(v as Omit<StudentEvent, 'id'>) })
+        break
     }
   }
   for (const c of courses.values()) {
@@ -110,6 +117,7 @@ export function unflatten(f: Flat, settings: AppData['settings'], courseOrder: s
     const rest = [...m.values()].filter((a) => !seen.has(a.id)).sort((x, y) => x.date.localeCompare(y.date))
     c.assessments.push(...rest)
     for (const list of Object.values(c.studentNotes)) list.sort((x, y) => x.date.localeCompare(y.date))
+    for (const list of Object.values(c.events ?? {})) list.sort((x, y) => x.date.localeCompare(y.date))
   }
   const list = [...courses.values()]
   const pos = (id: string) => {
@@ -238,6 +246,8 @@ export function describeConflict(key: string, data: AppData): string {
       return `${cname}: Zeugnisnote von ${student(a)}`
     case 'n':
       return `${cname}: Notiz zu ${student(a)}`
+    case 'e':
+      return `${cname}: Fehlzeit/Hausaufgabe von ${student(a)}`
     default:
       return cname
   }

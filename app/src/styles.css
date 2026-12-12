@@ -894,6 +894,10 @@ button.big.primary {
   padding: 1px 7px;
   border-radius: 999px;
 }
+.pad-mode {
+  display: flex;
+  gap: 8px;
+}
 .pad {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1340,4 +1344,176 @@ th.cat-th {
   white-space: nowrap;
   padding-left: 6px;
   padding-right: 6px;
+}
+
+/* Leistungsverlauf (F13) */
+.chart {
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  display: block;
+}
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.chart-label {
+  font-size: 9px;
+  fill: var(--muted, #667085);
+}
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.chart-dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.event-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.event-counts button {
+  white-space: nowrap;
+}
+ul.notes li .x {
+  float: right;
+  border: none;
+  background: none;
+  color: var(--muted, #667085);
+  padding: 0 4px;
+}
+.profile-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Suche (F21) */
+.search {
+  position: relative;
+}
+.search input {
+  width: 100%;
+}
+.search-hits {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: -120px;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.search-hits li.hint {
+  padding: 8px;
+}
+.search-hits button {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  padding: 7px 8px;
+  border-radius: 7px;
+  color: var(--text);
+}
+.search-hits button.on,
+.search-hits button:hover {
+  background: var(--accent-soft);
+}
+.search-hits .sub {
+  display: block;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+.archived-banner {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+}
+.archive-group summary {
+  cursor: pointer;
+}
+
+/* Aufgabenpunkte (F8) */
+.tasks-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.task-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.task-row input[type='number'] {
+  width: 80px;
+}
+.task-table input {
+  width: 4.2em;
+  text-align: center;
+}
+.task-table td,
+.task-table th {
+  padding: 3px 5px;
+  text-align: center;
+  white-space: nowrap;
+}
+.task-table td.name {
+  text-align: left;
+}
+.task-table-wrap {
+  overflow: auto;
+  max-height: 60vh;
+}
+.task-table input.bad {
+  outline: 2px solid var(--danger);
+}
+
+/* ⓘ-Erklärungen (Issue 2) */
+.info {
+  position: relative;
+  display: inline-block;
+}
+.info-btn {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0 4px;
+  font-size: 1em;
+  line-height: 1;
+  cursor: help;
+}
+.info-pop {
+  position: absolute;
+  z-index: 20;
+  left: -40px;
+  top: calc(100% + 4px);
+  width: min(300px, 80vw);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-weight: normal;
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.sync-form .seg {
+  margin-bottom: 10px;
 }

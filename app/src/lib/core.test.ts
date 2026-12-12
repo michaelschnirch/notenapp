@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_KEY, formatAverage, noteToPoints, parseGradeInput, percentToPoints, pointsToNote } from './grading'
+import { DEFAULT_KEY, formatAverage, formatGrade, noteToPoints, parseGradeInput, percentToPoints, pointsToNote } from './grading'
 import { assessmentStats, categoryAverage, finalGrade, roundPoints, totalAverage } from './calc'
 import { parseStudentList } from './importStudents'
 import type { Course } from './model'
@@ -56,6 +56,35 @@ describe('Notensystem', () => {
     expect(parseGradeInput('73,5 %'.replace(' ', ''), 'punkte')).toBe(10)
     expect(parseGradeInput('', 'punkte')).toBeNull()
     expect(parseGradeInput('abc', 'punkte')).toBeUndefined()
+  })
+  it('erlaubt halbe Noten und halbe Punkte', () => {
+    expect(parseGradeInput('10,5', 'punkte')).toBe(10.5)
+    expect(parseGradeInput('10.5', 'punkte')).toBe(10.5)
+    expect(parseGradeInput('10,3', 'punkte')).toBeUndefined()
+    expect(parseGradeInput('15,5', 'punkte')).toBeUndefined()
+    expect(parseGradeInput('2,5', 'noten')).toBe(9.5)
+    expect(parseGradeInput('2-3', 'noten')).toBe(9.5)
+    expect(parseGradeInput('2/3', 'punkte')).toBe(9.5)
+    expect(parseGradeInput('2-4', 'noten')).toBeUndefined()
+    expect(parseGradeInput('1,5', 'noten')).toBe(12.5)
+    expect(parseGradeInput('2,0', 'noten')).toBe(11)
+    expect(parseGradeInput('2,3', 'noten')).toBe(10)
+    expect(parseGradeInput('5,5', 'noten')).toBe(0.5)
+    expect(pointsToNote(9.5)).toBe('2,5')
+    expect(pointsToNote(10.5)).toBe('2-/2')
+    expect(formatGrade(10.5, 'punkte')).toBe('10,5')
+    expect(formatGrade(9.5, 'noten')).toBe('2,5')
+  })
+  it('rechnet mit halben Punkten', () => {
+    const c = course()
+    c.grades.m1.a.points = 9.5
+    c.grades.t1.a.points = 10.5
+    // Schriftlich: (12·2 + 10,5) / 3 = 11,5; Mündlich 9,5 → gesamt 10,5 → kaufmännisch 11
+    expect(categoryAverage(c, 'a', 's')).toBeCloseTo(11.5)
+    expect(totalAverage(c, 'a')).toBeCloseTo(10.5)
+    expect(finalGrade(c, 'a').suggested).toBe(11)
+    expect(assessmentStats(c, 'm1').distribution[9]).toBe(1)
+    expect(assessmentStats(c, 'm1').average).toBe(9.5)
   })
   it('nutzt den Notenschlüssel', () => {
     expect(percentToPoints(95)).toBe(15)
@@ -118,5 +147,15 @@ describe('Schülerimport', () => {
       { lastName: 'Adler', firstName: 'Anna' },
       { lastName: 'Berg', firstName: 'Ben' },
     ])
+  })
+})
+
+describe('Gewichtung festschreiben (Issue 3)', () => {
+  it('ist gesperrt, sobald eine Note eingetragen ist', async () => {
+    const { weightsLocked } = await import('./calc')
+    const c = course()
+    expect(weightsLocked(c)).toBe(true)
+    expect(weightsLocked({ ...c, grades: { k1: { a: { points: null, note: 'fehlt', updatedAt: 0 } } } })).toBe(false)
+    expect(weightsLocked({ ...c, grades: {} })).toBe(false)
   })
 })

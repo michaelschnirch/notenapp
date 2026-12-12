@@ -1,4 +1,4 @@
-import type { GradingKey, GradingSystem } from './model'
+import type { Assessment, GradingKey, GradingSystem } from './model'
 
 /**
  * Standard-Notenschlüssel der Oberstufe (Mindestprozent je Punktzahl).
@@ -8,10 +8,29 @@ export const DEFAULT_KEY: GradingKey = [0, 20, 27, 33, 40, 45, 50, 55, 60, 65, 7
 
 const NOTE_LABELS = ['6', '5-', '5', '5+', '4-', '4', '4+', '3-', '3', '3+', '2-', '2', '2+', '1-', '1', '1+']
 
-/** Punkte → Note mit Tendenz, z. B. 10 → "2-" (F4/F5). */
+/** Rundet auf halbe Punkte (z. B. 10,3 → 10,5) und begrenzt auf 0–15. */
+export function snapHalf(value: number): number {
+  return Math.max(0, Math.min(15, Math.round(value * 2) / 2))
+}
+
+/** Zahl mit Komma, ohne überflüssige Nullen (10.5 → "10,5", 11 → "11"). */
+export function deNumber(n: number): string {
+  return String(n).replace('.', ',')
+}
+
+/** Halbe Noten, die genau zwischen zwei ganzen Noten liegen (1,5 … 5,5), als Punkte. */
+export const HALF_NOTES = [1.5, 2.5, 3.5, 4.5, 5.5].map((n) => ({ label: deNumber(n), points: 17 - 3 * n }))
+
+/**
+ * Punkte → Note mit Tendenz, z. B. 10 → "2-" (F4/F5).
+ * Halbe Punkte: 9,5 → "2,5" (halbe Note); andere Zwischenwerte wie 10,5 → "2-/2".
+ */
 export function pointsToNote(points: number): string {
-  const p = Math.max(0, Math.min(15, Math.round(points)))
-  return NOTE_LABELS[p]
+  const p = snapHalf(points)
+  if (Number.isInteger(p)) return NOTE_LABELS[p]
+  const half = HALF_NOTES.find((h) => h.points === p)
+  if (half) return half.label
+  return `${NOTE_LABELS[Math.floor(p)]}/${NOTE_LABELS[Math.ceil(p)]}`
 }
 
 /** Note mit Tendenz → Punkte, z. B. "2-" → 10. Gibt null zurück, wenn unbekannt. */
@@ -27,6 +46,11 @@ export function pointsToDecimalNote(points: number): number {
   return Math.min(6, Math.max(1, (17 - points) / 3))
 }
 
+/** Dezimalnote → Punkte über (17 − 3·Note), auf halbe Punkte gerundet (2,5 → 9,5; 2,3 → 10). */
+export function decimalNoteToPoints(note: number): number {
+  return snapHalf(17 - 3 * note)
+}
+
 /** Prozent → Punkte über den Notenschlüssel (F5). */
 export function percentToPoints(percent: number, key: GradingKey = DEFAULT_KEY): number {
   for (let p = 15; p >= 0; p--) {
@@ -37,7 +61,8 @@ export function percentToPoints(percent: number, key: GradingKey = DEFAULT_KEY):
 
 /**
  * Wandelt eine Eingabe aus einer Tabellenzelle in Punkte um.
- * Erlaubt: "12" (Punkte bzw. Note im Notensystem), "2-" (Note), "73%" (über Schlüssel), "" (leer).
+ * Erlaubt: "12" bzw. "10,5" (Punkte, im Notensystem: Note wie "2" oder "2,5"), "2-" (Note mit Tendenz),
+ * "2-3" (halbe Note), "73%" (über Schlüssel), "" (leer).
  * Gibt undefined zurück, wenn die Eingabe ungültig ist.
  */
 export function parseGradeInput(
@@ -45,7 +70,7 @@ export function parseGradeInput(
   system: GradingSystem,
   key: GradingKey = DEFAULT_KEY,
 ): number | null | undefined {
-  const s = raw.trim().replace(',', '.')
+  const s = raw.trim().replace(',', '.').replace(/\s+/g, '')
   if (s === '') return null
   if (s.endsWith('%')) {
     const pct = Number(s.slice(0, -1))
@@ -53,10 +78,18 @@ export function parseGradeInput(
     return percentToPoints(pct, key)
   }
   if (/^[1-6][+\-–−]$/.test(s)) return noteToPoints(s) ?? undefined
-  if (/^\d{1,2}$/.test(s)) {
+  // Halbe Note als "2-3" oder "2/3" (= 2,5)
+  const range = /^([1-5])[-–−/]([2-6])$/.exec(s)
+  if (range) return Number(range[2]) === Number(range[1]) + 1 ? decimalNoteToPoints(Number(range[1]) + 0.5) : undefined
+  if (/^\d{1,2}(\.\d{1,2})?$/.test(s)) {
     const n = Number(s)
-    if (system === 'noten') return n >= 1 && n <= 6 ? noteToPoints(String(n)) : undefined
-    return n >= 0 && n <= 15 ? n : undefined
+    if (system === 'noten') {
+      if (n < 1 || n > 6) return undefined
+      return Number.isInteger(n) ? noteToPoints(String(n)) : decimalNoteToPoints(n)
+    }
+    // Punkte: ganze und halbe Punkte (z. B. 10,5)
+    if (n < 0 || n > 15 || !Number.isInteger(n * 2)) return undefined
+    return n
   }
   return undefined
 }
@@ -64,7 +97,7 @@ export function parseGradeInput(
 /** Anzeige einer gespeicherten Punktzahl je nach Notensystem. */
 export function formatGrade(points: number | null | undefined, system: GradingSystem): string {
   if (points === null || points === undefined) return ''
-  return system === 'noten' ? pointsToNote(points) : String(points)
+  return system === 'noten' ? pointsToNote(points) : deNumber(points)
 }
 
 /** Anzeige eines Durchschnitts (Punkte mit 2 Nachkommastellen bzw. Dezimalnote). */
@@ -80,4 +113,20 @@ export function gradeLevel(points: number | null | undefined): 'gut' | 'mittel' 
   if (points >= 10) return 'gut'
   if (points >= 5) return 'mittel'
   return 'schwach'
+}
+
+/** Summe und Höchstpunktzahl der Aufgabenpunkte; null, wenn noch nichts eingetragen ist (F8). */
+export function taskSum(a: Assessment, taskPoints: Record<string, number> | undefined): { sum: number; max: number } | null {
+  const tasks = a.tasks ?? []
+  const max = tasks.reduce((m, t) => m + Math.max(0, t.max), 0)
+  if (!taskPoints || !tasks.some((t) => typeof taskPoints[t.id] === 'number')) return null
+  const sum = tasks.reduce((m, t) => m + (taskPoints[t.id] ?? 0), 0)
+  return { sum, max }
+}
+
+/** Note (Punkte 0–15) aus Aufgabenpunkten über den Notenschlüssel des Kurses (F8). */
+export function pointsFromTasks(a: Assessment, taskPoints: Record<string, number> | undefined, key: GradingKey = DEFAULT_KEY): number | null {
+  const t = taskSum(a, taskPoints)
+  if (!t || t.max <= 0) return null
+  return percentToPoints((t.sum / t.max) * 100 + 1e-9, key)
 }
