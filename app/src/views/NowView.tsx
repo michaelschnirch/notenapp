@@ -26,7 +26,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
 
   if (!course) return null
   const today = todayIso()
-  const todayOral = course.assessments.find((a) => a.type === 'Mündlich' && a.date === today)
+  const todayOral = course.assessments.filter((a) => a.type === 'Mündlich' && a.date === today)
 
   const back = () => {
     if (student) setStudent(null)
@@ -57,7 +57,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
 
       {mode === 'start' && (
         <>
-          <TodayCard course={course} oralId={todayOral?.id} />
+          <TodayCard course={course} oralIds={todayOral.map((a) => a.id)} />
         <div className="quick">
           <button className="big primary" onClick={() => setMode('oral')}>
             <span className="big-ico">🗣️</span> Mündliche Note
@@ -91,7 +91,8 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
             <StudentGrid
               course={course}
               badge={(s) => {
-                const p = todayOral ? course.grades[todayOral.id]?.[s.id]?.points : undefined
+                // zuletzt heute erfasste mündliche Note
+                const p = todayOral.map((a) => course.grades[a.id]?.[s.id]?.points).filter((x) => x != null).pop()
                 return mode === 'oral' && p != null ? p : null
               }}
               onPick={setStudent}
@@ -191,14 +192,14 @@ function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Stu
 }
 
 /** Überblick „Heute“: was in diesem Kurs heute schon erfasst wurde. */
-function TodayCard({ course, oralId }: { course: Course; oralId?: string }) {
+function TodayCard({ course, oralIds }: { course: Course; oralIds: string[] }) {
   const today = todayIso()
-  const oral = oralId
-    ? course.students.flatMap((s) => {
-        const p = course.grades[oralId]?.[s.id]?.points
-        return p == null ? [] : [{ s, p }]
-      })
-    : []
+  const oral = course.students.flatMap((s) =>
+    oralIds.flatMap((aid) => {
+      const p = course.grades[aid]?.[s.id]?.points
+      return p == null ? [] : [{ s, p, aid }]
+    }),
+  )
   const notes = course.students.flatMap((s) => (course.studentNotes[s.id] ?? []).filter((n) => n.date === today).map((n) => ({ s, n })))
   const events = course.students.flatMap((s) => (course.events?.[s.id] ?? []).filter((e) => e.date === today).map((e) => ({ s, e })))
   return (
@@ -217,8 +218,8 @@ function TodayCard({ course, oralId }: { course: Course; oralId?: string }) {
         <p className="hint today-empty">Heute noch nichts erfasst.</p>
       ) : (
         <ul className="today-list">
-          {oral.map(({ s, p }) => (
-            <li key={'o' + s.id}>
+          {oral.map(({ s, p, aid }) => (
+            <li key={'o' + s.id + aid}>
               <span>
                 {s.firstName} {s.lastName}
               </span>

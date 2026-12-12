@@ -380,7 +380,9 @@ export const useStore = create<State>((set, get) => {
       const c = get().data.courses.find((x) => x.id === courseId)
       if (!c) return
       const date = todayIso()
-      let a = c.assessments.find((x) => x.type === 'Mündlich' && x.date === date)
+      // Zweite Note am selben Tag ersetzt die erste nicht, sondern kommt in eine weitere Tagesspalte
+      const todays = c.assessments.filter((x) => x.type === 'Mündlich' && x.date === date)
+      const a = todays.find((x) => c.grades[x.id]?.[studentId]?.points == null)
       const oralCat = c.categories.find((x) => /münd/i.test(x.name)) ?? c.categories[c.categories.length - 1]
       const st = c.students.find((x) => x.id === studentId)
       const shown = c.system === 'noten' ? pointsToNote(points) : `${deNumber(points)} P.`
@@ -390,7 +392,8 @@ export const useStore = create<State>((set, get) => {
           if (!id) {
             id = newId()
             const [, m, day] = date.split('-')
-            cc.assessments.push({ id, title: `Mündl. ${day}.${m}.`, type: 'Mündlich', categoryId: oralCat?.id ?? '', date, factor: 1 })
+            const n = todays.length + 1
+            cc.assessments.push({ id, title: `Mündl. ${day}.${m}.${n > 1 ? ` (${n})` : ''}`, type: 'Mündlich', categoryId: oralCat?.id ?? '', date, factor: 1 })
           }
           const col = (cc.grades[id] ??= {})
           col[studentId] = { ...col[studentId], points, updatedAt: Date.now() }

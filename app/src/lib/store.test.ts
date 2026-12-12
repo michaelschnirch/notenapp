@@ -62,3 +62,26 @@ describe('Klausur mit Aufgabenpunkten (F8)', () => {
     expect(get().grades[aId][sid].points).toBeNull()
   })
 })
+
+describe('Mündliche Schnellnoten', () => {
+  it('zwei Noten am selben Tag zählen beide', async () => {
+    const { totalAverage } = await import('./calc')
+    const st = useStore.getState()
+    const id = st.addCourse({ name: 'M1', subject: 'Mathe', schoolYear: '2026/27', term: 1 }, [
+      { lastName: 'Adler', firstName: 'Anna' },
+      { lastName: 'Berg', firstName: 'Ben' },
+    ])
+    const c0 = useStore.getState().data.courses.find((x) => x.id === id)!
+    const [a, b] = c0.students
+    st.quickOral(id, a.id, 12)
+    st.quickOral(id, b.id, 6)
+    st.quickOral(id, a.id, 9)
+    const c = useStore.getState().data.courses.find((x) => x.id === id)!
+    const oral = c.assessments.filter((x) => x.type === 'Mündlich')
+    expect(oral).toHaveLength(2) // Ben steht mit in der ersten Spalte, Annas zweite Note in einer neuen
+    expect(oral[1].title).toMatch(/^Mündl\. \d\d\.\d\d\. \(2\)$/)
+    expect(oral.map((x) => c.grades[x.id]?.[a.id]?.points)).toEqual([12, 9])
+    expect(totalAverage(c, a.id)).toBe(10.5)
+    expect(totalAverage(c, b.id)).toBe(6)
+  })
+})
