@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { dateStamp, downloadFile, normalizeData } from '../lib/files'
+import { GRADE_INPUT_LABELS, type GradeInputMode } from '../lib/keypad'
 import { flushSave, useStore } from '../lib/store'
 import {
   changePin,
@@ -37,6 +38,19 @@ export function SettingsView() {
           <input type="checkbox" checked={settings.colorCoding} onChange={(e) => update({ colorCoding: e.target.checked })} />
           Noten farbig markieren (ab 10 Punkten grün, 5–9 gelb, unter 5 rot)
         </label>
+        <label>
+          Noteneingabe in der Tabelle
+          <select value={settings.gradeInput ?? 'auto'} onChange={(e) => update({ gradeInput: e.target.value as GradeInputMode })}>
+            {(Object.keys(GRADE_INPUT_LABELS) as GradeInputMode[]).map((m) => (
+              <option key={m} value={m}>
+                {GRADE_INPUT_LABELS[m]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="hint">
+          Mit dem Tastenfeld tippst du Noten über Schaltflächen ein, ohne Bildschirmtastatur. Über „⌨ Tastatur“ im Tastenfeld kommst du trotzdem an die Tastatur. Diese Einstellung gilt nur für dieses Gerät.
+        </p>
       </section>
       <section className="card shortcuts">
         <h3>Tastaturkürzel am Computer</h3>

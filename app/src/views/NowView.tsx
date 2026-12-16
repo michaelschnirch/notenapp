@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { HALF_NOTES, formatGrade, gradeLevel } from '../lib/grading'
+import { GradePad } from '../components/GradePad'
+import { formatGrade, gradeLevel } from '../lib/grading'
 import { EVENT_LABELS, type Course, type EventKind, type Student } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
 
@@ -101,28 +102,15 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
 
           {student && mode === 'oral' && (
             <>
-              <div className="pad-mode" role="group" aria-label="Ganze oder halbe Werte">
-                <button className={half ? 'chip' : 'chip on'} aria-pressed={!half} onClick={() => setHalf(false)}>
-                  Ganze
-                </button>
-                <button className={half ? 'chip on' : 'chip'} aria-pressed={half} onClick={() => setHalf(true)}>
-                  {course.system === 'viertel' ? 'Viertel' : course.system === 'noten' ? 'Halbe Noten' : 'Halbe Punkte'}
-                </button>
-              </div>
-              <div className="pad" aria-label="Punkte wählen">
-                {padValues(course, half).map((p) => (
-                  <button
-                    key={p}
-                    className={`pad-btn lvl-${gradeLevel(p)}`}
-                    onClick={() => {
-                      quickOral(course.id, student.id, p)
-                      setStudent(null)
-                    }}
-                  >
-                    {formatGrade(p, course.system)}
-                  </button>
-                ))}
-              </div>
+              <GradePad
+                system={course.system}
+                half={half}
+                onHalfChange={setHalf}
+                onPick={(p) => {
+                  quickOral(course.id, student.id, p)
+                  setStudent(null)
+                }}
+              />
             </>
           )}
 
@@ -166,15 +154,6 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
 }
 
 export const EVENT_ICONS: Record<EventKind, string> = { 'fehlt-e': '🩺', 'fehlt-u': '⛔', hausaufgabe: '📚' }
-
-/** Werte für das Tipp-Feld: ganze Punkte 15…0 oder halbe Werte (14,5…0,5 bzw. Noten 1,5…5,5). */
-function padValues(course: Course, half: boolean): number[] {
-  if (course.system === 'viertel')
-    return half ? Array.from({ length: 21 }, (_, k) => (20 - k) * 0.75) : [15, 12, 9, 6, 3, 0] // alle Viertel bzw. ganze Noten 1–6
-  if (!half) return Array.from({ length: 16 }, (_, i) => 15 - i)
-  if (course.system === 'noten') return HALF_NOTES.map((h) => h.points)
-  return Array.from({ length: 15 }, (_, i) => 14.5 - i)
-}
 
 function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Student) => number | null; onPick: (s: Student) => void }) {
   return (
