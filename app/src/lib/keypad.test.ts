@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatGrade, parseGradeInput } from './grading'
-import { needsHalf, padActive, padValues } from './keypad'
+import { hasHalfToggle, needsHalf, padActive, padValues } from './keypad'
 import type { GradingSystem } from './model'
 
 const labels = (sys: GradingSystem, half: boolean) => padValues(sys, half).map((p) => formatGrade(p, sys))
@@ -18,12 +18,16 @@ describe('Tastenfeld: Werte je Notenart', () => {
     expect(labels('noten', true)).toEqual(['1,5', '2,5', '3,5', '4,5', '5,5'])
   })
 
-  it('Viertelnoten: ganze Noten 1 … 6 und alle 21 Viertel', () => {
-    expect(labels('viertel', false)).toEqual(['1', '2', '3', '4', '5', '6'])
-    const v = labels('viertel', true)
-    expect(v).toHaveLength(21)
-    expect(v.slice(0, 6)).toEqual(['1', '1-', '1-2', '2+', '2', '2-'])
-    expect(v.at(-1)).toBe('6')
+  it('Viertelnoten: immer alle 21 Stufen ohne Umschalter, kein 1+', () => {
+    expect(hasHalfToggle('viertel')).toBe(false)
+    for (const half of [false, true]) {
+      const v = labels('viertel', half)
+      expect(v).toHaveLength(21)
+      expect(v.slice(0, 6)).toEqual(['1', '1-', '1-2', '2+', '2', '2-'])
+      expect(v.at(-1)).toBe('6')
+      expect(v).not.toContain('1+')
+    }
+    expect(needsHalf(11.25, 'viertel')).toBe(false)
   })
 
   it('jede Taste ergibt beim Eintippen denselben Wert (Tastenfeld und Tastatur passen zusammen)', () => {
@@ -42,8 +46,6 @@ describe('Tastenfeld: Werte je Notenart', () => {
     expect(needsHalf(10.5, 'punkte')).toBe(true)
     expect(needsHalf(10, 'punkte')).toBe(false)
     expect(needsHalf(9.5, 'noten')).toBe(true)
-    expect(needsHalf(11.25, 'viertel')).toBe(true)
-    expect(needsHalf(12, 'viertel')).toBe(false)
     expect(needsHalf(null, 'punkte')).toBe(false)
   })
 })

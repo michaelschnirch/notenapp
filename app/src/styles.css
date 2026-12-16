@@ -1592,3 +1592,11 @@ body.pad-open .mobile .course-head,
 body.pad-open .mobile .toolbar {
   display: none;
 }
+/* Viertelnoten: je Zeile eine Note mit ihren Vierteln (1 1- 1-2 2+ / 2 2- 2-3 3+ …) */
+.pad.viertel,
+.grade-pad.compact .pad.viertel {
+  grid-template-columns: repeat(4, 1fr);
+}
+.grade-pad.compact .pad.viertel .pad-btn {
+  height: 42px;
+}
