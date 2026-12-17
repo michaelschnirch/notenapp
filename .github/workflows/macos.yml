@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Gleicher Rechner wie beim iPhone-Bau: macOS 27 mit Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 150
     defaults:
       run:
