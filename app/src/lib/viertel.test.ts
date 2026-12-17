@@ -20,10 +20,11 @@ const P = (note: string) => parseGradeInput(note, 'viertel', VIERTEL_KEY) as num
 
 describe('Viertelnoten: Eingabe und Anzeige', () => {
   it('Zeichen bedeuten Viertel: 2- = 2,25, 2-3 = 2,5, 3+ = 2,75', () => {
-    const tab: [string, number][] = [['1', 15], ['1-', 14.25], ['1-2', 13.5], ['2+', 12.75], ['2', 12], ['2-', 11.25], ['2-3', 10.5], ['2/3', 10.5], ['3+', 9.75], ['6+', 0.75], ['6', 0], ['2,25', 11.25], ['2,5', 10.5], ['2,75', 9.75], ['2,3', 11.25]]
+    const tab: [string, number][] = [['1', 15], ['1-', 14.25], ['1-2', 13.5], ['2+', 12.75], ['2', 12], ['2-', 11.25], ['2-3', 10.5], ['2/3', 10.5], ['3+', 9.75], ['6+', 0.75], ['6', 0], ['2,25', 11.25], ['2,5', 10.5], ['2,75', 9.75]]
     for (const [n, p] of tab) expect(parseGradeInput(n, 'viertel', VIERTEL_KEY), n).toBe(p)
     expect(parseGradeInput('1+', 'viertel')).toBeUndefined()
     expect(parseGradeInput('7', 'viertel')).toBeUndefined()
+    expect(parseGradeInput('2,3', 'viertel')).toBeUndefined() // keine Viertelnote
     expect(parseGradeInput('73%', 'viertel', VIERTEL_KEY)).toBe(9) // 3 ab 71 %
     expect(formatGrade(10.5, 'viertel')).toBe('2-3')
     expect(formatGrade(11.25, 'viertel')).toBe('2-')

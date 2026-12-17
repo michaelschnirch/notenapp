@@ -110,50 +110,68 @@ export function percentToPoints(percent: number, key: GradingKey = DEFAULT_KEY):
   return 0
 }
 
+/** Was in einer Notenart eingegeben werden darf (für Fehlermeldungen). */
+export const GRADE_HINT: Record<GradingSystem, string> = {
+  punkte: 'Bitte ganze Punkte von 0 bis 15 eingeben (oder eine Note wie 2-).',
+  noten: 'Bitte eine Note von 1+ bis 6 eingeben, z. B. 2, 2+ oder 2-.',
+  viertel: 'Bitte eine Viertelnote eingeben, z. B. 2, 2-, 2-3, 3+ oder 2,25.',
+}
+
+export type GradeCheck = { points: number | null } | { error: string }
+
 /**
- * Wandelt eine Eingabe aus einer Tabellenzelle in Punkte um.
- * Erlaubt: "12" bzw. "10,5" (Punkte, im Notensystem: Note wie "2" oder "2,5"), "2-" (Note mit Tendenz),
- * "2-3" (halbe Note), "73%" (über Schlüssel), "" (leer).
- * Gibt undefined zurück, wenn die Eingabe ungültig ist.
+ * Prüft eine Eingabe aus einer Tabellenzelle und wandelt sie in Punkte um.
+ * Erlaubt nur Werte der Notenskala des Kurses (Michael, 2026-12-17):
+ * Punkte nur ganz 0–15, Noten mit Tendenz 1+ bis 6 (keine halben Noten),
+ * Viertelnoten in Viertelschritten. Prozent ("73%") geht über den Notenschlüssel.
+ * Bei einer Abweichung kommt eine Fehlermeldung mit Aufforderung zur Korrektur.
  */
-export function parseGradeInput(
-  raw: string,
-  system: GradingSystem,
-  key: GradingKey = DEFAULT_KEY,
-): number | null | undefined {
-  const s = raw.trim().replace(',', '.').replace(/\s+/g, '')
-  if (s === '') return null
+export function checkGradeInput(raw: string, system: GradingSystem, key: GradingKey = DEFAULT_KEY): GradeCheck {
+  const shown = raw.trim()
+  const s = shown.replace(',', '.').replace(/\s+/g, '')
+  const wrong = (why: string) => ({ error: `${why} ${GRADE_HINT[system]}` })
+  if (s === '') return { points: null }
   if (s.endsWith('%')) {
     const pct = Number(s.slice(0, -1))
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return undefined
-    return percentToPoints(pct, key)
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return wrong(`„${shown}“ ist kein gültiger Prozentwert.`)
+    return { points: percentToPoints(pct, key) }
   }
   if (system === 'viertel') {
     // Viertelnoten: "2-" (2,25), "2-3" oder "2/3" (2,5), "3+" (2,75), "2" oder Dezimalnote wie "2,25"
     const label = s.replace(/[–−]/g, '-').replace('/', '-')
     const k = VIERTEL_LABELS.indexOf(label)
-    if (k >= 0) return k * 0.75
+    if (k >= 0) return { points: k * 0.75 }
     if (/^\d(\.\d{1,2})?$/.test(s)) {
       const n = Number(s)
-      return n < 1 || n > 6 ? undefined : viertelPoints(n)
+      if (n < 1 || n > 6) return wrong(`„${shown}“ liegt nicht zwischen 1 und 6.`)
+      if (!Number.isInteger(n * 4)) return wrong(`„${shown}“ gibt es bei Viertelnoten nicht.`)
+      return { points: viertelPoints(n) }
     }
-    return undefined
+    return wrong(`„${shown}“ ist keine Note.`)
   }
-  if (/^[1-6][+\-–−]$/.test(s)) return noteToPoints(s) ?? undefined
-  // Halbe Note als "2-3" oder "2/3" (= 2,5)
-  const range = /^([1-5])[-–−/]([2-6])$/.exec(s)
-  if (range) return Number(range[2]) === Number(range[1]) + 1 ? decimalNoteToPoints(Number(range[1]) + 0.5) : undefined
+  if (/^[1-6][+\-–−]$/.test(s)) {
+    const p = noteToPoints(s)
+    return p === null ? wrong(`„${shown}“ ist keine Note.`) : { points: p }
+  }
+  if (/^([1-5])[-–−/]([2-6])$/.test(s)) return wrong(`„${shown}“: Halbe Noten gibt es nicht.`)
   if (/^\d{1,2}(\.\d{1,2})?$/.test(s)) {
     const n = Number(s)
     if (system === 'noten') {
-      if (n < 1 || n > 6) return undefined
-      return Number.isInteger(n) ? noteToPoints(String(n)) : decimalNoteToPoints(n)
+      if (n < 1 || n > 6) return wrong(`„${shown}“ liegt nicht zwischen 1 und 6.`)
+      if (!Number.isInteger(n)) return wrong(`„${shown}“: Halbe Noten gibt es nicht.`)
+      return { points: noteToPoints(String(n)) as number }
     }
-    // Punkte: ganze und halbe Punkte (z. B. 10,5)
-    if (n < 0 || n > 15 || !Number.isInteger(n * 2)) return undefined
-    return n
+    if (n < 0 || n > 15) return wrong(`„${shown}“ liegt nicht zwischen 0 und 15.`)
+    if (!Number.isInteger(n)) return wrong(`„${shown}“: Halbe Punkte gibt es nicht.`)
+    return { points: n }
   }
-  return undefined
+  return wrong(`„${shown}“ ist keine Note.`)
+}
+
+/** Wie checkGradeInput, gibt aber nur Punkte zurück: null = leer, undefined = ungültig. */
+export function parseGradeInput(raw: string, system: GradingSystem, key: GradingKey = DEFAULT_KEY): number | null | undefined {
+  const r = checkGradeInput(raw, system, key)
+  return 'error' in r ? undefined : r.points
 }
 
 /** Anzeige einer gespeicherten Punktzahl je nach Notensystem. */

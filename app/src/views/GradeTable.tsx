@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { assessmentStats, categoryAverage, finalGrade, totalAverage } from '../lib/calc'
 import { GradePad } from '../components/GradePad'
-import { formatAverage, formatGrade, gradeLevel, parseGradeInput, pointsToNote } from '../lib/grading'
-import { needsHalf, padActive } from '../lib/keypad'
+import { checkGradeInput, formatAverage, formatGrade, gradeLevel, pointsToNote } from '../lib/grading'
+import { padActive } from '../lib/keypad'
 import type { Assessment, Course, Student } from '../lib/model'
 import { useStore } from '../lib/store'
 
@@ -43,8 +43,8 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   const gradeInput = useStore((s) => s.data.settings.gradeInput)
   // Tastenfeld statt Bildschirmtastatur (Issue 17); „kbd“ = Ausweg über die Tastatur
   const [kbd, setKbd] = useState(false)
+  const [inputError, setInputError] = useState<string | null>(null)
   const pad = padActive(gradeInput) && !course.archived && !kbd
-  const [half, setHalf] = useState(false)
   const [sel, setSel] = useState<{ a: string; s: string } | null>(null)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dragOver, setDragOver] = useState<number | null>(null)
@@ -55,17 +55,12 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   const selG = sel ? course.grades[sel.a]?.[sel.s] : undefined
   const selR = selS ? course.students.indexOf(selS) : -1
   const selC = selA ? course.assessments.indexOf(selA) : -1
-  // Steht in der Zelle ein halber bzw. Viertel-Wert, gleich die feineren Tasten zeigen.
-  const selNeedsHalf = needsHalf(selG?.points, sys)
   const padOpen = pad && !!selA && !!selS
   // Handy: Kopfbereich ausblenden, solange das Tastenfeld offen ist, damit genug Tabelle sichtbar bleibt.
   useEffect(() => {
     document.body.classList.toggle('pad-open', padOpen)
     return () => document.body.classList.remove('pad-open')
   }, [padOpen])
-  useEffect(() => {
-    if (selNeedsHalf) setHalf(true)
-  }, [sel?.a, sel?.s, selNeedsHalf])
 
   /** Tastenfeld: zur nächsten Zeile derselben Spalte; nach der letzten schließen. */
   const next = () => {
@@ -171,6 +166,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                       pad={pad}
                       onFocus={() => setSel({ a: a.id, s: s.id })}
                       onOpenTasks={() => onEnterTasks(a.id)}
+                      onError={setInputError}
                     />
                   ))}
                   <td className="add-col" />
@@ -214,8 +210,6 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
             <GradePad
               compact
               system={sys}
-              half={half}
-              onHalfChange={setHalf}
               current={selG?.points}
               onPick={(p) => {
                 setGrade(course.id, selA.id, selS.id, p)
@@ -244,6 +238,11 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
         </div>
       ) : (
       <div className="cellbar">
+        {inputError && (
+          <p className="input-error" role="alert">
+            <strong>Nicht übernommen:</strong> {inputError}
+          </p>
+        )}
         {selA && selS ? (
           <>
             <span className="cellbar-info">
@@ -278,7 +277,10 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
             ) : pad ? (
               'Zelle antippen und Note im Tastenfeld wählen. Danach geht es automatisch zur nächsten Zeile.'
             ) : (
-              <>Zelle anklicken und Punkte tippen. Enter/Tab/Pfeiltasten springen weiter. Auch „10,5“, „2-“, „2,5“ bzw. „2-3“ (halbe Note) oder „73%“ geht.</>
+              <>
+                Zelle anklicken und {sys === 'punkte' ? 'Punkte (0–15)' : 'die Note'} tippen. Enter/Tab/Pfeiltasten springen weiter.{' '}
+                {sys === 'punkte' ? 'Auch eine Note wie „2-“' : sys === 'viertel' ? 'Auch „2-“, „2-3“, „2,25“' : 'Auch „2+“ oder „2-“'} oder „73%“ geht.
+              </>
             )}
           </span>
         )}
@@ -314,9 +316,11 @@ interface CellProps {
   pad?: boolean
   onFocus: () => void
   onOpenTasks?: () => void
+  /** Fehlermeldung bei ungültiger Eingabe (null = Fehler behoben) */
+  onError: (msg: string | null) => void
 }
 
-function GradeCell({ course, a, s, r, c, colorCoding, pad, onFocus, onOpenTasks }: CellProps) {
+function GradeCell({ course, a, s, r, c, colorCoding, pad, onFocus, onOpenTasks, onError }: CellProps) {
   const setGrade = useStore((st) => st.setGrade)
   const g = course.grades[a.id]?.[s.id]
   const shown = formatGrade(g?.points, course.system)
@@ -328,18 +332,35 @@ function GradeCell({ course, a, s, r, c, colorCoding, pad, onFocus, onOpenTasks 
     if (!focused.current || pad) setDraft(shown)
   }, [shown, pad])
 
-  const commit = (): boolean => {
-    if (draft === shown) return true
-    const p = parseGradeInput(draft, course.system, course.gradingKey)
-    if (p === undefined) {
+  /**
+   * Eingabe prüfen und übernehmen. Passt sie nicht zur Notenskala, wird sie nicht angenommen
+   * und eine Fehlermeldung bittet um Korrektur. Mit `stay` bleibt der Text zum Verbessern stehen.
+   */
+  const commit = (stay = false): boolean => {
+    if (draft === shown) {
+      if (bad) {
+        setBad(false)
+        onError(null)
+      }
+      return true
+    }
+    const r = checkGradeInput(draft, course.system, course.gradingKey)
+    if ('error' in r) {
       setBad(true)
-      setTimeout(() => setBad(false), 900)
-      setDraft(shown)
+      onError(r.error)
+      if (!stay) setDraft(shown)
       return false
     }
-    setGrade(course.id, a.id, s.id, p)
-    setDraft(formatGrade(p, course.system))
+    setBad(false)
+    onError(null)
+    setGrade(course.id, a.id, s.id, r.points)
+    setDraft(formatGrade(r.points, course.system))
     return true
+  }
+  /** Bei ungültiger Eingabe in der Zelle bleiben, sonst weiterspringen. */
+  const commitAndGo = (el: HTMLInputElement, go: () => void) => {
+    if (commit(true)) go()
+    else el.select()
   }
 
   const lvl = colorCoding ? gradeLevel(g?.points) : null
@@ -354,6 +375,7 @@ function GradeCell({ course, a, s, r, c, colorCoding, pad, onFocus, onOpenTasks 
         value={draft}
         readOnly={pad || course.archived || !!a.tasks?.length}
         title={a.tasks?.length ? 'Note aus Aufgabenpunkten. Enter öffnet die Eingabe.' : undefined}
+        aria-invalid={bad || undefined}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={(e) => {
           focused.current = true
@@ -374,22 +396,20 @@ function GradeCell({ course, a, s, r, c, colorCoding, pad, onFocus, onOpenTasks 
             onOpenTasks()
           } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
             e.preventDefault()
-            commit()
-            focusCell(e.shiftKey && e.key === 'Enter' ? r - 1 : r + 1, c)
+            commitAndGo(el, () => focusCell(e.shiftKey && e.key === 'Enter' ? r - 1 : r + 1, c))
           } else if (e.key === 'ArrowUp') {
             e.preventDefault()
-            commit()
-            focusCell(r - 1, c)
+            commitAndGo(el, () => focusCell(r - 1, c))
           } else if (e.key === 'ArrowRight' && (atEnd || allSel)) {
             e.preventDefault()
-            commit()
-            focusCell(r, c + 1)
+            commitAndGo(el, () => focusCell(r, c + 1))
           } else if (e.key === 'ArrowLeft' && (atStart || allSel)) {
             e.preventDefault()
-            commit()
-            focusCell(r, c - 1)
+            commitAndGo(el, () => focusCell(r, c - 1))
           } else if (e.key === 'Escape') {
             setDraft(shown)
+            setBad(false)
+            onError(null)
             el.blur()
           }
         }}

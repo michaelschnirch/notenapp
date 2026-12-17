@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_KEY, formatAverage, formatGrade, noteToPoints, parseGradeInput, percentToPoints, pointsToNote } from './grading'
+import { checkGradeInput, DEFAULT_KEY, formatAverage, formatGrade, noteToPoints, parseGradeInput, percentToPoints, pointsToNote } from './grading'
 import { assessmentStats, categoryAverage, finalGrade, roundPoints, totalAverage } from './calc'
 import { parseStudentList } from './importStudents'
 import type { Course } from './model'
@@ -58,18 +58,12 @@ describe('Notensystem', () => {
     expect(parseGradeInput('abc', 'punkte')).toBeUndefined()
   })
   it('erlaubt halbe Noten und halbe Punkte', () => {
-    expect(parseGradeInput('10,5', 'punkte')).toBe(10.5)
-    expect(parseGradeInput('10.5', 'punkte')).toBe(10.5)
-    expect(parseGradeInput('10,3', 'punkte')).toBeUndefined()
-    expect(parseGradeInput('15,5', 'punkte')).toBeUndefined()
-    expect(parseGradeInput('2,5', 'noten')).toBe(9.5)
-    expect(parseGradeInput('2-3', 'noten')).toBe(9.5)
-    expect(parseGradeInput('2/3', 'punkte')).toBe(9.5)
-    expect(parseGradeInput('2-4', 'noten')).toBeUndefined()
-    expect(parseGradeInput('1,5', 'noten')).toBe(12.5)
+    // Eingabe nur auf der Notenskala (2026-12-17): keine halben Punkte, keine halben Noten
+    for (const x of ['10,5', '10.5', '10,3', '15,5', '2/3']) expect(parseGradeInput(x, 'punkte'), x).toBeUndefined()
+    for (const x of ['2,5', '2-3', '2-4', '1,5', '2,3', '5,5']) expect(parseGradeInput(x, 'noten'), x).toBeUndefined()
     expect(parseGradeInput('2,0', 'noten')).toBe(11)
-    expect(parseGradeInput('2,3', 'noten')).toBe(10)
-    expect(parseGradeInput('5,5', 'noten')).toBe(0.5)
+    expect(checkGradeInput('10,5', 'punkte')).toEqual({ error: expect.stringContaining('Halbe Punkte gibt es nicht') })
+    expect(checkGradeInput('2,5', 'noten')).toEqual({ error: expect.stringContaining('Halbe Noten gibt es nicht') })
     expect(pointsToNote(9.5)).toBe('2,5')
     expect(pointsToNote(10.5)).toBe('2-/2')
     expect(formatGrade(10.5, 'punkte')).toBe('10,5')

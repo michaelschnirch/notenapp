@@ -1,4 +1,3 @@
-import { HALF_NOTES } from './grading'
 import type { GradingSystem, Settings } from './model'
 
 /** Wie Noten in der Tabelle eingegeben werden (Issue 17). */
@@ -23,29 +22,15 @@ export function padActive(mode: GradeInputMode | undefined, touch: boolean = isT
 }
 
 /**
- * Werte (als Punkte) für das Tastenfeld, beste Note zuerst.
- * Punkte: 15 … 0 bzw. halbe Punkte 14,5 … 0,5.
- * Noten mit Tendenz: 1+ … 6 bzw. halbe Noten 1,5 … 5,5.
- * Viertelnoten: immer alle Viertel 1, 1-, 1-2, 2+ … 6 (kein Umschalter).
+ * Werte (als Punkte) für das Tastenfeld, beste Note zuerst, ohne Umschalter.
+ * Punkte: nur ganze Punkte 15 … 0 (halbe Punkte entstehen nur rechnerisch).
+ * Noten mit Tendenz: 1+, 1, 1- … 6 (halbe Noten gibt es dort nicht).
+ * Viertelnoten: 1, 1-, 1-2, 2+ … 6 (21 Tasten); ein 1+ gibt es dort nicht.
  */
-export function padValues(system: GradingSystem, half: boolean): number[] {
-  // Viertelnoten: immer alle 21 Stufen (1, 1-, 1-2, 2+ … 6), ohne Umschalter; ein 1+ gibt es dort nicht.
+export function padValues(system: GradingSystem): number[] {
   if (system === 'viertel') return Array.from({ length: 21 }, (_, k) => (20 - k) * 0.75)
-  if (!half) return Array.from({ length: 16 }, (_, i) => 15 - i)
-  if (system === 'noten') return HALF_NOTES.map((h) => h.points)
-  return Array.from({ length: 15 }, (_, i) => 14.5 - i)
+  return Array.from({ length: 16 }, (_, i) => 15 - i)
 }
 
-/** Beschriftung des Umschalters für die feineren Werte. */
-export function halfLabel(system: GradingSystem): string {
-  return system === 'viertel' ? 'Viertel' : system === 'noten' ? 'Halbe Noten' : 'Halbe Punkte'
-}
-
-/** Liegt ein gespeicherter Wert nur auf der feineren Ebene (z. B. 10,5 P. oder „2-“ bei Viertelnoten)? */
-export function needsHalf(points: number | null | undefined, system: GradingSystem): boolean {
-  if (points == null || !hasHalfToggle(system)) return false
-  return !padValues(system, false).includes(points) && padValues(system, true).includes(points)
-}
-
-/** Umschalter ganz/halb nur bei Punkten und Noten mit Tendenz, nicht bei Viertelnoten. */
-export const hasHalfToggle = (system: GradingSystem): boolean => system !== 'viertel'
+/** Spalten des Tastenfelds: eine Zeile je ganzer Note (15 14 13 = 1+ 1 1-; Viertel: 1 1- 1-2 2+). */
+export const padColumns = (system: GradingSystem): number => (system === 'viertel' ? 4 : 3)

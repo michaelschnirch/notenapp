@@ -23,7 +23,6 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
   const [mode, setMode] = useState<Mode>('start')
   const [student, setStudent] = useState<Student | null>(null)
   const [text, setText] = useState('')
-  const [half, setHalf] = useState(false)
 
   if (!course) return null
   const today = todayIso()
@@ -104,8 +103,6 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
             <>
               <GradePad
                 system={course.system}
-                half={half}
-                onHalfChange={setHalf}
                 onPick={(p) => {
                   quickOral(course.id, student.id, p)
                   setStudent(null)

@@ -81,9 +81,10 @@ describe('Anzeige widerspricht nie der Zeugnisnote', () => {
 })
 
 describe('Umrechnung Note ↔ Punkte (17 − 3·Note)', () => {
-  it('ganze und halbe Noten', () => {
-    const tab: [string, number][] = [['1', 14], ['1,5', 12.5], ['2', 11], ['2,5', 9.5], ['3', 8], ['3,5', 6.5], ['4', 5], ['4,5', 3.5], ['5', 2], ['5,5', 0.5], ['6', 0], ['2-3', 9.5], ['1+', 15], ['2-', 10], ['5-', 1]]
+  it('ganze Noten mit Tendenz; halbe Noten werden nicht angenommen', () => {
+    const tab: [string, number][] = [['1', 14], ['2', 11], ['3', 8], ['4', 5], ['5', 2], ['6', 0], ['1+', 15], ['2-', 10], ['5-', 1]]
     for (const [n, p] of tab) expect(parseGradeInput(n, 'noten'), n).toBe(p)
+    for (const n of ['1,5', '2,5', '2-3']) expect(parseGradeInput(n, 'noten'), n).toBeUndefined()
     expect(pointsToNote(9.5)).toBe('2,5')
     expect(pointsToNote(10)).toBe('2-')
     expect(decimalNoteToPoints(2.3)).toBe(10) // 10,1 → 10

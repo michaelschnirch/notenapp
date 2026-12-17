@@ -1592,11 +1592,29 @@ body.pad-open .mobile .course-head,
 body.pad-open .mobile .toolbar {
   display: none;
 }
-/* Viertelnoten: je Zeile eine Note mit ihren Vierteln (1 1- 1-2 2+ / 2 2- 2-3 3+ …) */
-.pad.viertel,
-.grade-pad.compact .pad.viertel {
-  grid-template-columns: repeat(4, 1fr);
-}
-.grade-pad.compact .pad.viertel .pad-btn {
+/* Tastenfeld: eine Zeile je ganzer Note, Spaltenzahl setzt GradePad */
+.grade-pad.compact .pad-btn {
   height: 42px;
+  font-size: 1.1rem;
+}
+.grade-pad .pad-btn {
+  min-width: 0;
+  padding: 0;
+}
+
+/* Eingabe passt nicht zur Notenskala: Meldung mit Bitte um Korrektur */
+.input-error {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--schwach-bg);
+  color: var(--schwach-fg);
+  flex-basis: 100%;
+}
+.cellbar:has(.input-error) {
+  flex-wrap: wrap;
+}
+.cell input[aria-invalid='true'] {
+  outline: 2px solid var(--schwach-fg);
+  outline-offset: -2px;
 }
