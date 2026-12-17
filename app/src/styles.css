@@ -1601,3 +1601,20 @@ body.pad-open .mobile .toolbar {
   min-width: 0;
   padding: 0;
 }
+
+/* Eingabe passt nicht zur Notenskala: Meldung mit Bitte um Korrektur */
+.input-error {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--schwach-bg);
+  color: var(--schwach-fg);
+  flex-basis: 100%;
+}
+.cellbar:has(.input-error) {
+  flex-wrap: wrap;
+}
+.cell input[aria-invalid='true'] {
+  outline: 2px solid var(--schwach-fg);
+  outline-offset: -2px;
+}

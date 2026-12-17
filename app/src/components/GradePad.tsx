@@ -15,7 +15,7 @@ interface Props {
 
 /**
  * Tastenfeld für Noten: alle Werte der Notenart des Kurses auf einen Blick, ohne Umschalter
- * (Punkte inkl. halber Punkte, Noten mit Tendenz inkl. halber Noten, Viertelnoten).
+ * (Punkte 0–15, Noten mit Tendenz 1+ bis 6, Viertelnoten).
  */
 export function GradePad({ system, onPick, current, compact, extra }: Props) {
   return (
