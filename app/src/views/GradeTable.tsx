@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { assessmentStats, categoryAverage, finalGrade, totalAverage } from '../lib/calc'
 import { GradePad } from '../components/GradePad'
 import { formatAverage, formatGrade, gradeLevel, parseGradeInput, pointsToNote } from '../lib/grading'
-import { needsHalf, padActive } from '../lib/keypad'
+import { padActive } from '../lib/keypad'
 import type { Assessment, Course, Student } from '../lib/model'
 import { useStore } from '../lib/store'
 
@@ -44,7 +44,6 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   // Tastenfeld statt Bildschirmtastatur (Issue 17); „kbd“ = Ausweg über die Tastatur
   const [kbd, setKbd] = useState(false)
   const pad = padActive(gradeInput) && !course.archived && !kbd
-  const [half, setHalf] = useState(false)
   const [sel, setSel] = useState<{ a: string; s: string } | null>(null)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dragOver, setDragOver] = useState<number | null>(null)
@@ -55,17 +54,12 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   const selG = sel ? course.grades[sel.a]?.[sel.s] : undefined
   const selR = selS ? course.students.indexOf(selS) : -1
   const selC = selA ? course.assessments.indexOf(selA) : -1
-  // Steht in der Zelle ein halber bzw. Viertel-Wert, gleich die feineren Tasten zeigen.
-  const selNeedsHalf = needsHalf(selG?.points, sys)
   const padOpen = pad && !!selA && !!selS
   // Handy: Kopfbereich ausblenden, solange das Tastenfeld offen ist, damit genug Tabelle sichtbar bleibt.
   useEffect(() => {
     document.body.classList.toggle('pad-open', padOpen)
     return () => document.body.classList.remove('pad-open')
   }, [padOpen])
-  useEffect(() => {
-    if (selNeedsHalf) setHalf(true)
-  }, [sel?.a, sel?.s, selNeedsHalf])
 
   /** Tastenfeld: zur nächsten Zeile derselben Spalte; nach der letzten schließen. */
   const next = () => {
@@ -214,8 +208,6 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
             <GradePad
               compact
               system={sys}
-              half={half}
-              onHalfChange={setHalf}
               current={selG?.points}
               onPick={(p) => {
                 setGrade(course.id, selA.id, selS.id, p)
