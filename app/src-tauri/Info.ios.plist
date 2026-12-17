@@ -6,5 +6,12 @@
   <string>Mit Face ID entsperrst du deine Noten, ohne die PIN einzutippen.</string>
   <key>ITSAppUsesNonExemptEncryption</key>
   <false/>
+  <!-- Ab dem iOS-27-SDK startet eine App nur noch mit dem Szenen-Ablauf (UIScene).
+       Die Szene selbst richtet Tauri (tao) beim Start ein. -->
+  <key>UIApplicationSceneManifest</key>
+  <dict>
+    <key>UIApplicationSupportsMultipleScenes</key>
+    <false/>
+  </dict>
 </dict>
 </plist>

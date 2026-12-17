@@ -63,6 +63,18 @@ jobs:
           echo "APPLE_API_KEY_PATH=$KEYFILE" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npx tauri ios init --ci
+      - name: Swift-Einstiegspunkte der Plugins öffentlich machen
+        # Xcode 27 versteckt nicht-öffentliche @_cdecl-Funktionen im Release-Bau,
+        # dann findet Rust z. B. init_plugin_biometry nicht (tauri-apps/tauri#16130).
+        # Die offiziellen Tauri-Plugins sind schon angepasst, das Face-ID-Plugin
+        # (tauri-plugin-biometry 0.2.x) noch nicht. Kann weg, sobald es das selbst tut.
+        working-directory: app/src-tauri
+        run: |
+          cargo fetch --target aarch64-apple-ios
+          for f in ~/.cargo/registry/src/*/tauri-plugin-biometry-*/ios/Sources/*.swift; do
+            perl -0pi -e 's/(\@_cdecl\("init_plugin_[a-z_]+"\)\s*\n)func /$1public func /g' "$f"
+            grep -n -A1 '@_cdecl' "$f"
+          done
       - name: App-Icon ins Xcode-Projekt übernehmen
         # "tauri ios init" legt das Xcode-Projekt mit Platzhalter-Icons an.
         # Danach erzeugt "tauri icon" die iPhone-Icons direkt in gen/apple.
@@ -80,6 +92,12 @@ jobs:
         run: |
           npx tauri ios build --ci --export-method app-store-connect \
             --config "{\"bundle\":{\"iOS\":{\"bundleVersion\":\"${GITHUB_RUN_NUMBER}\"}}}"
+      - name: Szenen-Ablauf in der fertigen App prüfen
+        # Ohne diesen Eintrag würde eine mit dem iOS-27-SDK gebaute App sofort abstürzen.
+        run: |
+          IPA=$(find src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          rm -rf /tmp/ipa && mkdir /tmp/ipa && unzip -q "$IPA" -d /tmp/ipa
+          plutil -extract UIApplicationSceneManifest xml1 -o - /tmp/ipa/Payload/*.app/Info.plist
       - name: Zu TestFlight hochladen
         if: inputs.hochladen
         run: |
