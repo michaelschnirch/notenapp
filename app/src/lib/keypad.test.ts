@@ -7,20 +7,14 @@ const labels = (sys: GradingSystem) => padValues(sys).map((p) => formatGrade(p, 
 const ALL: GradingSystem[] = ['punkte', 'noten', 'viertel']
 
 describe('Tastenfeld: alle Werte je Notenart, ohne Umschalter', () => {
-  it('Punkte: 15, 14,5 … 0,5, 0 in Zeilen zu 6', () => {
-    const l = labels('punkte')
-    expect(l).toHaveLength(31)
-    expect(l.slice(0, 6)).toEqual(['15', '14,5', '14', '13,5', '13', '12,5'])
-    expect(l.at(-1)).toBe('0')
-    expect(padColumns('punkte')).toBe(6)
+  it('Punkte: nur ganze Punkte 15 … 0, 3 je Zeile', () => {
+    expect(labels('punkte')).toEqual(['15', '14', '13', '12', '11', '10', '9', '8', '7', '6', '5', '4', '3', '2', '1', '0'])
+    expect(padColumns('punkte')).toBe(3)
   })
 
-  it('Noten mit Tendenz: 1+ 1 1- 1,5 / 2+ 2 2- 2,5 … / 6', () => {
-    expect(labels('noten')).toEqual([
-      '1+', '1', '1-', '1,5', '2+', '2', '2-', '2,5', '3+', '3', '3-', '3,5',
-      '4+', '4', '4-', '4,5', '5+', '5', '5-', '5,5', '6',
-    ])
-    expect(padColumns('noten')).toBe(4)
+  it('Noten mit Tendenz: 1+ 1 1- / 2+ 2 2- … / 6, keine halben Noten', () => {
+    expect(labels('noten')).toEqual(['1+', '1', '1-', '2+', '2', '2-', '3+', '3', '3-', '4+', '4', '4-', '5+', '5', '5-', '6'])
+    expect(padColumns('noten')).toBe(3)
   })
 
   it('Viertelnoten: 1 1- 1-2 2+ … 6, kein 1+', () => {

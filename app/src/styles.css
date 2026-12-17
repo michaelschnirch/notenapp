@@ -1601,6 +1601,3 @@ body.pad-open .mobile .toolbar {
   min-width: 0;
   padding: 0;
 }
-.grade-pad .pad[style*='repeat(6'] .pad-btn {
-  font-size: 1.15rem;
-}
