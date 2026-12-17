@@ -80,6 +80,9 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+          # Eigener Zwischenspeicher je Xcode-Version: alte Bauteile verweisen
+          # sonst auf Pfade von Xcode 26, die es hier nicht gibt.
+          key: xcode-27
       - run: npm ci
       - name: App bauen, signieren und beglaubigen
         timeout-minutes: 120
