@@ -17,7 +17,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # Gleicher Rechner wie beim iPhone-Bau: macOS 27 mit Xcode 27.
+    runs-on: xcode-27
     timeout-minutes: 150
     defaults:
       run:
@@ -79,6 +80,9 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: app/src-tauri
+          # Eigener Zwischenspeicher je Xcode-Version: alte Bauteile verweisen
+          # sonst auf Pfade von Xcode 26, die es hier nicht gibt.
+          key: xcode-27
       - run: npm ci
       - name: App bauen, signieren und beglaubigen
         timeout-minutes: 120
