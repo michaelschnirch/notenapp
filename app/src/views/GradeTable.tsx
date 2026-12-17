@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { assessmentStats, categoryAverage, finalGrade, totalAverage } from '../lib/calc'
+import { GradePad } from '../components/GradePad'
 import { formatAverage, formatGrade, gradeLevel, parseGradeInput, pointsToNote } from '../lib/grading'
+import { needsHalf, padActive } from '../lib/keypad'
 import type { Assessment, Course, Student } from '../lib/model'
 import { useStore } from '../lib/store'
 
@@ -21,11 +23,14 @@ const TYPE_SHORT: Record<string, string> = {
   Sonstiges: 'S',
 }
 
-function focusCell(r: number, c: number) {
-  const el = document.querySelector<HTMLInputElement>(`input[data-r="${r}"][data-c="${c}"]`)
+const cellInput = (r: number, c: number) => document.querySelector<HTMLInputElement>(`input[data-r="${r}"][data-c="${c}"]`)
+
+function focusCell(r: number, c: number, select = true) {
+  const el = cellInput(r, c)
   if (el) {
     el.focus()
-    el.select()
+    if (select) el.select()
+    else el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 }
 
@@ -34,6 +39,12 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   const colorCoding = useStore((s) => s.data.settings.colorCoding)
   const moveAssessment = useStore((s) => s.moveAssessment)
   const setGradeNote = useStore((s) => s.setGradeNote)
+  const setGrade = useStore((s) => s.setGrade)
+  const gradeInput = useStore((s) => s.data.settings.gradeInput)
+  // Tastenfeld statt Bildschirmtastatur (Issue 17); „kbd“ = Ausweg über die Tastatur
+  const [kbd, setKbd] = useState(false)
+  const pad = padActive(gradeInput) && !course.archived && !kbd
+  const [half, setHalf] = useState(false)
   const [sel, setSel] = useState<{ a: string; s: string } | null>(null)
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dragOver, setDragOver] = useState<number | null>(null)
@@ -42,6 +53,41 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   const selA = sel && course.assessments.find((a) => a.id === sel.a)
   const selS = sel && course.students.find((s) => s.id === sel.s)
   const selG = sel ? course.grades[sel.a]?.[sel.s] : undefined
+  const selR = selS ? course.students.indexOf(selS) : -1
+  const selC = selA ? course.assessments.indexOf(selA) : -1
+  // Steht in der Zelle ein halber bzw. Viertel-Wert, gleich die feineren Tasten zeigen.
+  const selNeedsHalf = needsHalf(selG?.points, sys)
+  const padOpen = pad && !!selA && !!selS
+  // Handy: Kopfbereich ausblenden, solange das Tastenfeld offen ist, damit genug Tabelle sichtbar bleibt.
+  useEffect(() => {
+    document.body.classList.toggle('pad-open', padOpen)
+    return () => document.body.classList.remove('pad-open')
+  }, [padOpen])
+  useEffect(() => {
+    if (selNeedsHalf) setHalf(true)
+  }, [sel?.a, sel?.s, selNeedsHalf])
+
+  /** Tastenfeld: zur nächsten Zeile derselben Spalte; nach der letzten schließen. */
+  const next = () => {
+    if (selR + 1 < course.students.length) {
+      setSel({ a: sel!.a, s: course.students[selR + 1].id })
+      focusCell(selR + 1, selC, false)
+    } else closePad()
+  }
+  const closePad = () => {
+    setSel(null)
+    ;(document.activeElement as HTMLElement | null)?.blur?.()
+  }
+  const useKeyboard = () => {
+    // Direkt im Tipp-Ereignis freischalten und fokussieren, sonst zeigt iOS keine Tastatur.
+    const el = cellInput(selR, selC)
+    setKbd(true)
+    if (el) {
+      el.readOnly = false
+      el.focus()
+      el.select()
+    }
+  }
 
   if (course.students.length === 0) {
     return <div className="empty">Noch keine Schüler. Füge oben über „Schüler“ eine Liste ein.</div>
@@ -122,6 +168,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                       r={r}
                       c={c}
                       colorCoding={colorCoding}
+                      pad={pad}
                       onFocus={() => setSel({ a: a.id, s: s.id })}
                       onOpenTasks={() => onEnterTasks(a.id)}
                     />
@@ -145,6 +192,57 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
           </tbody>
         </table>
       </div>
+      {pad && selA && selS ? (
+        <div className="padbar" role="group" aria-label="Note eingeben">
+          <div className="padbar-head">
+            <span className="cellbar-info">
+              <strong>
+                {selS.firstName} {selS.lastName}
+              </strong>{' '}
+              · {selA.title}
+              {selG?.points != null && ` · ${formatGrade(selG.points, sys)}`}
+            </span>
+            <button type="button" className="secondary small" onClick={closePad} aria-label="Tastenfeld schließen">
+              ✕
+            </button>
+          </div>
+          {selA.tasks?.length ? (
+            <button className="primary" onClick={() => onEnterTasks(selA.id)}>
+              Aufgabenpunkte eintragen
+            </button>
+          ) : (
+            <GradePad
+              compact
+              system={sys}
+              half={half}
+              onHalfChange={setHalf}
+              current={selG?.points}
+              onPick={(p) => {
+                setGrade(course.id, selA.id, selS.id, p)
+                next()
+              }}
+              extra={
+                <>
+                  <button type="button" className="chip" disabled={selG?.points == null} onClick={() => setGrade(course.id, selA.id, selS.id, null)}>
+                    Löschen
+                  </button>
+                  <button type="button" className="chip" onClick={next}>
+                    Weiter ↓
+                  </button>
+                </>
+              }
+            />
+          )}
+          <div className="padbar-foot">
+            <NoteInput key={sel!.a + sel!.s} value={selG?.note ?? ''} onSave={(t) => setGradeNote(course.id, selA.id, selS.id, t)} />
+            {!selA.tasks?.length && (
+              <button type="button" className="secondary small" onClick={useKeyboard}>
+                Tastatur
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
       <div className="cellbar">
         {selA && selS ? (
           <>
@@ -167,13 +265,25 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
               value={selG?.note ?? ''}
               onSave={(t) => setGradeNote(course.id, selA.id, selS.id, t)}
             />
+            {kbd && (
+              <button type="button" className="secondary small" onClick={() => setKbd(false)}>
+                Tastenfeld
+              </button>
+            )}
           </>
         ) : (
           <span className="hint">
-            {course.archived ? 'Archivierter Kurs: nur lesbar.' : <>Zelle anklicken und Punkte tippen. Enter/Tab/Pfeiltasten springen weiter. Auch „10,5“, „2-“, „2,5“ bzw. „2-3“ (halbe Note) oder „73%“ geht.</>}
+            {course.archived ? (
+              'Archivierter Kurs: nur lesbar.'
+            ) : pad ? (
+              'Zelle antippen und Note im Tastenfeld wählen. Danach geht es automatisch zur nächsten Zeile.'
+            ) : (
+              <>Zelle anklicken und Punkte tippen. Enter/Tab/Pfeiltasten springen weiter. Auch „10,5“, „2-“, „2,5“ bzw. „2-3“ (halbe Note) oder „73%“ geht.</>
+            )}
           </span>
         )}
       </div>
+      )}
     </div>
   )
 }
@@ -200,11 +310,13 @@ interface CellProps {
   r: number
   c: number
   colorCoding: boolean
+  /** Tastenfeld aktiv: Zelle nur auswählen, keine Bildschirmtastatur */
+  pad?: boolean
   onFocus: () => void
   onOpenTasks?: () => void
 }
 
-function GradeCell({ course, a, s, r, c, colorCoding, onFocus, onOpenTasks }: CellProps) {
+function GradeCell({ course, a, s, r, c, colorCoding, pad, onFocus, onOpenTasks }: CellProps) {
   const setGrade = useStore((st) => st.setGrade)
   const g = course.grades[a.id]?.[s.id]
   const shown = formatGrade(g?.points, course.system)
@@ -213,8 +325,8 @@ function GradeCell({ course, a, s, r, c, colorCoding, onFocus, onOpenTasks }: Ce
   const focused = useRef(false)
 
   useEffect(() => {
-    if (!focused.current) setDraft(shown)
-  }, [shown])
+    if (!focused.current || pad) setDraft(shown)
+  }, [shown, pad])
 
   const commit = (): boolean => {
     if (draft === shown) return true
@@ -236,21 +348,21 @@ function GradeCell({ course, a, s, r, c, colorCoding, onFocus, onOpenTasks }: Ce
       <input
         data-r={r}
         data-c={c}
-        inputMode={course.system === 'punkte' ? 'decimal' : 'text'}
+        inputMode={pad ? 'none' : course.system === 'punkte' ? 'decimal' : 'text'}
         autoComplete="off"
         aria-label={`${s.lastName}, ${s.firstName}: ${a.title}`}
         value={draft}
-        readOnly={course.archived || !!a.tasks?.length}
+        readOnly={pad || course.archived || !!a.tasks?.length}
         title={a.tasks?.length ? 'Note aus Aufgabenpunkten. Enter öffnet die Eingabe.' : undefined}
         onChange={(e) => setDraft(e.target.value)}
         onFocus={(e) => {
           focused.current = true
-          e.target.select()
+          if (!pad) e.target.select()
           onFocus()
         }}
         onBlur={() => {
           focused.current = false
-          commit()
+          if (!pad) commit()
         }}
         onKeyDown={(e) => {
           const el = e.currentTarget

@@ -112,6 +112,8 @@ export interface Course {
 export interface Settings {
   colorCoding: boolean
   theme: 'system' | 'hell' | 'dunkel'
+  /** Noteneingabe in der Tabelle: Tastenfeld oder Tastatur (Standard: automatisch nach Gerät) */
+  gradeInput?: 'auto' | 'pad' | 'keyboard'
   lastCourseId?: string
 }
 

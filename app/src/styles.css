@@ -1517,3 +1517,86 @@ ul.notes li .x {
 .sync-form .seg {
   margin-bottom: 10px;
 }
+
+/* Tastenfeld für Noten (Issue 17) */
+.grade-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pad-btn.current {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.padbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.padbar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.padbar-head .cellbar-info {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.grade-pad.compact {
+  gap: 8px;
+}
+.grade-pad.compact .pad {
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+}
+.grade-pad.compact .pad-btn {
+  height: 48px;
+  font-size: 1.2rem;
+}
+.grade-pad.compact .chip {
+  padding: 6px 12px;
+}
+.pad-mode {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pad-extra {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.chip:disabled {
+  opacity: 0.45;
+}
+.padbar-foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.padbar-foot .note-input {
+  flex: 1;
+  min-width: 0;
+}
+.padbar-foot button,
+.padbar-head button {
+  min-height: 40px;
+  min-width: 44px;
+}
+/* Handy: solange das Tastenfeld offen ist, Kopf ausblenden (mehr Platz für die Tabelle) */
+body.pad-open .mobile .course-select-row,
+body.pad-open .mobile .course-head,
+body.pad-open .mobile .toolbar {
+  display: none;
+}
+/* Viertelnoten: je Zeile eine Note mit ihren Vierteln (1 1- 1-2 2+ / 2 2- 2-3 3+ …) */
+.pad.viertel,
+.grade-pad.compact .pad.viertel {
+  grid-template-columns: repeat(4, 1fr);
+}
+.grade-pad.compact .pad.viertel .pad-btn {
+  height: 42px;
+}
