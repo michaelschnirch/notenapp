@@ -14,8 +14,10 @@ import { LockGate } from './views/Lock'
 import { ExportDialog } from './views/ExportDialog'
 import { CategoryDialog } from './views/CategoryDialog'
 import { SyncBadge, SyncSection } from './views/SyncSection'
+import { ImpressionDialog } from './views/ImpressionDialog'
 import { SettingsView } from './views/SettingsView'
 import { StudentDialog } from './views/StudentDialog'
+import { StudentListDialog } from './views/StudentListDialog'
 import { TaskEntryDialog } from './views/TaskEntryDialog'
 
 function useIsMobile() {
@@ -244,6 +246,8 @@ type DialogState =
   | { kind: 'student'; id: string }
   | { kind: 'settings' }
   | { kind: 'students' }
+  | { kind: 'sort' }
+  | { kind: 'impressions' }
   | { kind: 'export' }
   | { kind: 'categories'; addNew: boolean }
   | { kind: 'tasks'; id: string }
@@ -325,6 +329,11 @@ function CourseView({
               <button className="secondary" onClick={() => setDialog({ kind: 'students' })}>
                 + Schüler
               </button>
+              {course.students.length > 0 && (
+                <button className="secondary" onClick={() => setDialog({ kind: 'impressions' })} title="Mündlichen Eindruck festhalten (zählt nicht in die Note)">
+                  ± Eindruck
+                </button>
+              )}
             </>
           )}
           <button className="secondary" onClick={() => setDialog({ kind: 'settings' })} aria-label="Kurs-Einstellungen">
@@ -358,7 +367,11 @@ function CourseView({
         onNewAssessment={() => setDialog({ kind: 'assessment', id: null })}
         onEditCategories={() => !course.archived && setDialog({ kind: 'categories', addNew: false })}
         onEnterTasks={(id) => setDialog({ kind: 'tasks', id })}
+        onSortStudents={() => setDialog({ kind: 'sort' })}
+        onImpressions={() => setDialog({ kind: 'impressions' })}
       />
+      {dialog?.kind === 'sort' && <StudentListDialog course={course} onClose={close} />}
+      {dialog?.kind === 'impressions' && <ImpressionDialog course={course} onClose={close} />}
       {dialog?.kind === 'assessment' && (
         <AssessmentDialog course={course} id={dialog.id} onClose={close} onEnterTasks={(id) => setDialog({ kind: 'tasks', id })} />
       )}

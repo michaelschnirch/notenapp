@@ -1,10 +1,18 @@
 import { useState } from 'react'
 import { GradePad } from '../components/GradePad'
 import { formatGrade, gradeLevel } from '../lib/grading'
+import { ImpressionButtons } from '../components/ImpressionButtons'
+import { impressionClass, impressionSymbol } from '../lib/impressions'
 import { EVENT_LABELS, type Course, type EventKind, type Student } from '../lib/model'
 import { todayIso, useStore } from '../lib/store'
 
-type Mode = 'start' | 'oral' | 'note' | 'event'
+type Mode = 'start' | 'oral' | 'impression' | 'note' | 'event'
+const MODE_TITLES: Record<Exclude<Mode, 'start'>, string> = {
+  oral: 'Mündliche Note',
+  impression: 'Mündlicher Eindruck',
+  event: 'Fehlzeit / Hausaufgabe',
+  note: 'Notiz',
+}
 
 /**
  * Startseite „Jetzt“ fürs Handy (B5–B7, F15): aktueller Kurs und Schnellaktionen.
@@ -19,6 +27,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
   const quickOral = useStore((s) => s.quickOral)
   const addStudentNote = useStore((s) => s.addStudentNote)
   const addEvent = useStore((s) => s.addEvent)
+  const addImpression = useStore((s) => s.addImpression)
   const course = courses.find((c) => c.id === lastId) ?? courses[0]
   const [mode, setMode] = useState<Mode>('start')
   const [student, setStudent] = useState<Student | null>(null)
@@ -62,6 +71,9 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
           <button className="big primary" onClick={() => setMode('oral')}>
             <span className="big-ico">🗣️</span> Mündliche Note
           </button>
+          <button className="big" onClick={() => setMode('impression')}>
+            <span className="big-ico">👂</span> Mündlicher Eindruck
+          </button>
           <button className="big" onClick={() => setMode('event')}>
             <span className="big-ico">🚪</span> Fehlzeit / Hausaufgabe
           </button>
@@ -82,7 +94,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
               ‹ Zurück
             </button>
             <strong>
-              {mode === 'oral' ? 'Mündliche Note' : mode === 'event' ? 'Fehlzeit / Hausaufgabe' : 'Notiz'}
+              {MODE_TITLES[mode]}
               {student && ` · ${student.firstName} ${student.lastName}`}
             </strong>
           </div>
@@ -91,9 +103,17 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
             <StudentGrid
               course={course}
               badge={(s) => {
-                // zuletzt heute erfasste mündliche Note
-                const p = todayOral.map((a) => course.grades[a.id]?.[s.id]?.points).filter((x) => x != null).pop()
-                return mode === 'oral' && p != null ? p : null
+                // zuletzt heute erfasste mündliche Note bzw. heutiger Eindruck
+                if (mode === 'oral') {
+                  const p = todayOral.map((a) => course.grades[a.id]?.[s.id]?.points).filter((x) => x != null).pop()
+                  return p == null ? null : { text: formatGrade(p, course.system), cls: `lvl-${gradeLevel(p)}` }
+                }
+                if (mode === 'impression') {
+                  const list = (course.impressions?.[s.id] ?? []).filter((i) => i.date === today)
+                  if (!list.length) return null
+                  return { text: list.map((i) => impressionSymbol(i.value)).join(' '), cls: impressionClass(list[list.length - 1].value) }
+                }
+                return null
               }}
               onPick={setStudent}
             />
@@ -108,6 +128,20 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
                   setStudent(null)
                 }}
               />
+            </>
+          )}
+
+          {student && mode === 'impression' && (
+            <>
+              <ImpressionButtons
+                large
+                label="Eindruck"
+                onPick={(v) => {
+                  addImpression(course.id, student.id, v)
+                  setStudent(null)
+                }}
+              />
+              <p className="hint">Zählt nicht in die Note, sondern ist nur ein Hinweis für dich.</p>
             </>
           )}
 
@@ -152,7 +186,7 @@ export function NowView({ onOpenTable, onNewCourse }: { onOpenTable: () => void;
 
 export const EVENT_ICONS: Record<EventKind, string> = { 'fehlt-e': '🩺', 'fehlt-u': '⛔', hausaufgabe: '📚' }
 
-function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Student) => number | null; onPick: (s: Student) => void }) {
+function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Student) => { text: string; cls: string } | null; onPick: (s: Student) => void }) {
   return (
     <div className="sgrid">
       {course.students.map((s) => {
@@ -161,7 +195,7 @@ function StudentGrid({ course, badge, onPick }: { course: Course; badge: (s: Stu
           <button key={s.id} className="stile" onClick={() => onPick(s)}>
             <span className="first">{s.firstName}</span>
             <span className="last">{s.lastName}</span>
-            {b !== null && <span className={`tbadge lvl-${gradeLevel(b)}`}>{formatGrade(b, course.system)}</span>}
+            {b !== null && <span className={`tbadge ${b.cls}`}>{b.text}</span>}
           </button>
         )
       })}
@@ -179,6 +213,7 @@ function TodayCard({ course, oralIds }: { course: Course; oralIds: string[] }) {
     }),
   )
   const notes = course.students.flatMap((s) => (course.studentNotes[s.id] ?? []).filter((n) => n.date === today).map((n) => ({ s, n })))
+  const impressions = course.students.flatMap((s) => (course.impressions?.[s.id] ?? []).filter((i) => i.date === today).map((i) => ({ s, i })))
   const events = course.students.flatMap((s) => (course.events?.[s.id] ?? []).filter((e) => e.date === today).map((e) => ({ s, e })))
   return (
     <section className="today card">
@@ -192,7 +227,7 @@ function TodayCard({ course, oralIds }: { course: Course; oralIds: string[] }) {
         </div>
         <span className="today-date">{new Date().toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
       </div>
-      {oral.length === 0 && notes.length === 0 && events.length === 0 ? (
+      {oral.length === 0 && impressions.length === 0 && notes.length === 0 && events.length === 0 ? (
         <p className="hint today-empty">Heute noch nichts erfasst.</p>
       ) : (
         <ul className="today-list">
@@ -202,6 +237,14 @@ function TodayCard({ course, oralIds }: { course: Course; oralIds: string[] }) {
                 {s.firstName} {s.lastName}
               </span>
               <span className={`pill lvl-${gradeLevel(p)}`}>{formatGrade(p, course.system)}</span>
+            </li>
+          ))}
+          {impressions.map(({ s, i }) => (
+            <li key={'i' + i.id}>
+              <span>
+                {s.firstName} {s.lastName}: <span className="hint">Eindruck</span>
+              </span>
+              <span className={`pill ${impressionClass(i.value)}`}>{impressionSymbol(i.value)}</span>
             </li>
           ))}
           {events.map(({ s, e }) => (

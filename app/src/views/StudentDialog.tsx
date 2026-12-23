@@ -3,7 +3,9 @@ import { Dialog } from '../components/Dialog'
 import { ProgressChart } from '../components/ProgressChart'
 import { categoryAverage, eventCounts, finalGrade, totalAverage } from '../lib/calc'
 import { formatAverage, formatGrade, gradeLevel } from '../lib/grading'
-import { EVENT_LABELS, type Course, type EventKind } from '../lib/model'
+import { ImpressionButtons } from '../components/ImpressionButtons'
+import { impressionClass, impressionSummary, impressionSymbol } from '../lib/impressions'
+import { EVENT_LABELS, type Course, type EventKind, type Gender } from '../lib/model'
 import { useStore } from '../lib/store'
 import { EVENT_ICONS } from './NowView'
 
@@ -18,18 +20,24 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
   const removeStudent = useStore((st) => st.removeStudent)
   const addEvent = useStore((st) => st.addEvent)
   const removeEvent = useStore((st) => st.removeEvent)
+  const addImpression = useStore((st) => st.addImpression)
+  const removeImpression = useStore((st) => st.removeImpression)
   const removeStudentNote = useStore((st) => st.removeStudentNote)
   const ro = !!course.archived
   const fg = finalGrade(course, id)
   const colorCoding = useStore((st) => st.data.settings.colorCoding)
   const [lastName, setLastName] = useState(s?.lastName ?? '')
   const [firstName, setFirstName] = useState(s?.firstName ?? '')
+  const [className, setClassName] = useState(s?.className ?? '')
+  const [gender, setGender] = useState<Gender | ''>(s?.gender ?? '')
   const [ovOn, setOvOn] = useState(fg.overridden)
   const [ovPoints, setOvPoints] = useState<number>(course.overrides[id]?.points ?? fg.suggested ?? (course.system === 'viertel' ? 9 : 10))
   const [reason, setReason] = useState(course.overrides[id]?.reason ?? '')
   if (!s) return null
   const notes = course.studentNotes[id] ?? []
   const events = course.events?.[id] ?? []
+  const impressions = course.impressions?.[id] ?? []
+  const imp = impressionSummary(impressions)
   const counts = eventCounts(course, id)
   const pdf = async () => {
     const { exportStudentPdf } = await import('../lib/export')
@@ -38,7 +46,9 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
   const sys = course.system
 
   const save = () => {
-    if (lastName !== s.lastName || firstName !== s.firstName) updateStudent(course.id, id, { lastName, firstName })
+    const next = { lastName, firstName, className: className.trim() || undefined, gender: gender || undefined }
+    if (next.lastName !== s.lastName || next.firstName !== s.firstName || next.className !== s.className || next.gender !== s.gender)
+      updateStudent(course.id, id, next)
     if (ovOn) {
       if (!reason.trim()) return
       setOverride(course.id, id, { points: ovPoints, reason: reason.trim() })
@@ -95,6 +105,19 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
           Vorname
           <input value={firstName} disabled={ro} onChange={(e) => setFirstName(e.target.value)} />
         </label>
+        <label>
+          Klasse (freiwillig)
+          <input value={className} disabled={ro} placeholder="z. B. 10a" onChange={(e) => setClassName(e.target.value)} />
+        </label>
+        <label>
+          Geschlecht (freiwillig)
+          <select value={gender} disabled={ro} onChange={(e) => setGender(e.target.value as Gender | '')}>
+            <option value="">keine Angabe</option>
+            <option value="w">weiblich</option>
+            <option value="m">männlich</option>
+            <option value="d">divers</option>
+          </select>
+        </label>
       </div>
 
       {course.assessments.length > 0 && (
@@ -146,6 +169,36 @@ export function StudentDialog({ course, id, onClose }: { course: Course; id: str
           </tr>
         </tbody>
       </table>
+
+      <section>
+        <h3>Mündlicher Eindruck</h3>
+        <p className="hint">
+          {imp ? (
+            <>
+              Tendenz <span className={`pill ${colorCoding ? impressionClass(imp.value) : ''}`}>{impressionSymbol(imp.value)}</span> aus{' '}
+              {imp.count} {imp.count === 1 ? 'Eindruck' : 'Eindrücken'} ({imp.detail}).{' '}
+            </>
+          ) : (
+            'Noch keiner festgehalten. '
+          )}
+          Zählt nicht in die Note.
+        </p>
+        {!ro && <ImpressionButtons label="Heute" onPick={(v) => addImpression(course.id, id, v)} />}
+        {impressions.length > 0 && (
+          <ul className="notes">
+            {[...impressions].reverse().map((i) => (
+              <li key={i.id}>
+                <span className="date">{i.date.split('-').reverse().join('.')}</span> {impressionSymbol(i.value)}
+                {!ro && (
+                  <button className="x" aria-label="Eindruck löschen" onClick={() => removeImpression(course.id, id, i.id)}>
+                    ✕
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section>
         <h3>Leistungsverlauf</h3>

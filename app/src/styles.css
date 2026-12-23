@@ -529,6 +529,8 @@ tr.row-sel .sticky-col {
   inset: 0;
   background: rgba(10, 14, 20, 0.45);
   display: grid;
+  /* feste Zeilenhöhe, sonst wächst ein langes Fenster über den Bildschirm hinaus und die Knöpfe unten sind weg */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
   z-index: 20;
@@ -1617,4 +1619,180 @@ body.pad-open .mobile .toolbar {
 .cell input[aria-invalid='true'] {
   outline: 2px solid var(--schwach-fg);
   outline-offset: -2px;
+}
+
+/* Schülerliste sortieren (F23) */
+.grades thead th.name-col {
+  padding: 0;
+}
+.name-col .th-btn {
+  align-items: flex-start;
+  padding: 6px 12px;
+}
+.th-btn:disabled {
+  opacity: 1;
+}
+.class-tag {
+  margin-left: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.sort-hint {
+  margin: 10px 0;
+}
+.sort-list,
+.imp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sort-list li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 84px auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.sort-list li.dragging {
+  opacity: 0.45;
+}
+.sort-list li.drop-before {
+  box-shadow: 0 -3px 0 var(--accent);
+}
+.sort-list li.drop-after {
+  box-shadow: 0 3px 0 var(--accent);
+}
+.grip {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sort-name,
+.imp-name {
+  overflow-wrap: anywhere;
+}
+.sort-gender,
+.sort-move {
+  display: flex;
+  gap: 4px;
+}
+.sort-gender button,
+.sort-move button {
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: var(--line);
+}
+.sort-gender button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Mündlicher Eindruck (F24) */
+.imp-pad {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  gap: 6px;
+  max-width: 300px;
+}
+.imp-btn {
+  height: 40px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 1.05rem;
+  border-radius: 10px;
+}
+.imp-btn:not(.lvl-gut):not(.lvl-schwach),
+.imp-chip:not(.lvl-gut):not(.lvl-schwach),
+.tbadge:not([class*='lvl-']) {
+  background: var(--surface-2);
+}
+.imp-pad.large {
+  max-width: none;
+  gap: 8px;
+}
+.imp-pad.large .imp-btn {
+  height: 84px;
+  font-size: 1.6rem;
+  border-radius: 14px;
+}
+.imp-hint {
+  margin: 12px 0;
+}
+.imp-date {
+  max-width: 200px;
+  margin-bottom: 8px;
+}
+.imp-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.imp-day {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.imp-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.87rem;
+  font-weight: 650;
+}
+.imp-count {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .sort-list li {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    padding: 8px 0;
+  }
+  .sort-list .grip {
+    grid-row: span 2;
+    height: 100%;
+  }
+  .sort-list .sort-name {
+    grid-column: 2;
+  }
+  .sort-list .sort-move {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .sort-list .sort-class {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .sort-list .sort-gender {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .sort-gender button,
+  .sort-move button {
+    min-width: 40px;
+    height: 40px;
+  }
+  .imp-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .imp-list .imp-pad {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+  .imp-list .imp-btn {
+    height: 44px;
+  }
 }

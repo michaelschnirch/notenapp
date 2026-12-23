@@ -1,4 +1,4 @@
-import type { AppData } from './model'
+import { GENDERS, STUDENT_SORTS, type AppData } from './model'
 import { isApp } from './platform'
 import { defaultKey } from './grading'
 
@@ -48,7 +48,16 @@ export function normalizeData(x: unknown): AppData | null {
     c.categories = Array.isArray(c.categories)
       ? c.categories.filter((k) => k && typeof k.id === 'string').map((k) => ({ ...k, name: str(k.name), weight: Math.max(0, Number(k.weight) || 0) }))
       : []
-    c.students = c.students.filter((s) => s && typeof s.id === 'string').map((s) => ({ id: s.id, lastName: str(s.lastName), firstName: str(s.firstName) }))
+    c.students = c.students.filter((s) => s && typeof s.id === 'string').map((s) => ({
+      id: s.id,
+      lastName: str(s.lastName),
+      firstName: str(s.firstName),
+      ...(s.gender && GENDERS.includes(s.gender) ? { gender: s.gender } : {}),
+      ...(str(s.className) ? { className: str(s.className) } : {}),
+    }))
+    if (!c.studentSort || !STUDENT_SORTS.includes(c.studentSort)) delete c.studentSort
+    if (Array.isArray(c.studentOrder)) c.studentOrder = c.studentOrder.filter((x) => typeof x === 'string')
+    else delete c.studentOrder
     c.assessments = c.assessments
       .filter((a) => a && typeof a.id === 'string')
       .map((a) => ({ ...a, title: str(a.title) || 'Leistung', date: str(a.date), factor: Math.max(0, Number(a.factor) || 0) }))
@@ -67,6 +76,12 @@ export function normalizeData(x: unknown): AppData | null {
       c.events[sid] = Array.isArray(list)
         ? list.filter((e) => e && typeof e.id === 'string' && ['fehlt-e', 'fehlt-u', 'hausaufgabe'].includes(e.kind))
         : []
+    if (c.impressions && typeof c.impressions === 'object') {
+      for (const [sid, list] of Object.entries(c.impressions))
+        c.impressions[sid] = Array.isArray(list)
+          ? list.filter((i) => i && typeof i.id === 'string' && typeof i.date === 'string' && [-2, -1, 0, 1, 2].includes(i.value))
+          : []
+    } else delete c.impressions
     c.archived = c.archived === true
     if (!Array.isArray(c.gradingKey) || c.gradingKey.length !== (c.system === 'viertel' ? 21 : 16)) c.gradingKey = defaultKey(c.system)
     c.createdAt = Number(c.createdAt) || Date.now()

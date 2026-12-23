@@ -20,10 +20,28 @@ export interface Category {
   weight: number
 }
 
+/** w = weiblich, m = männlich, d = divers */
+export const GENDERS = ['w', 'm', 'd'] as const
+export type Gender = (typeof GENDERS)[number]
+
 export interface Student {
   id: string
   lastName: string
   firstName: string
+  /** Angaben zum Sortieren der Schülerliste (F23), beide freiwillig */
+  gender?: Gender
+  /** Klasse, z. B. „10a“, für Kurse aus mehreren Klassen */
+  className?: string
+}
+
+/** Sortierung der Schülerliste (F23) */
+export const STUDENT_SORTS = ['name', 'gender', 'class', 'manual'] as const
+export type StudentSort = (typeof STUDENT_SORTS)[number]
+export const SORT_LABELS: Record<StudentSort, string> = {
+  name: 'Alphabetisch',
+  gender: 'Geschlecht',
+  class: 'Klasse',
+  manual: 'Eigene Reihenfolge',
 }
 
 /** Aufgabe einer Klausur mit erreichbaren Punkten (Bewertungseinheiten, F8). */
@@ -75,6 +93,15 @@ export interface StudentEvent {
   kind: EventKind
 }
 
+/** Mündlicher Eindruck von −− (−2) bis ++ (2) (F24). Zählt nie in eine Note. */
+export type ImpressionValue = -2 | -1 | 0 | 1 | 2
+
+export interface Impression {
+  id: string
+  date: string
+  value: ImpressionValue
+}
+
 export interface Override {
   points: number
   reason: string
@@ -102,6 +129,12 @@ export interface Course {
   studentNotes: Record<string, StudentNote[]>
   /** Fehlzeiten und fehlende Hausaufgaben je Schüler (F16) */
   events?: Record<string, StudentEvent[]>
+  /** Mündliche Eindrücke je Schüler (F24), bewusst getrennt von den Noten */
+  impressions?: Record<string, Impression[]>
+  /** Sortierung der Schülerliste (F23), ohne Angabe alphabetisch. `students` steht immer schon in dieser Reihenfolge. */
+  studentSort?: StudentSort
+  /** Eigene Reihenfolge (Schüler-IDs). Bleibt erhalten, auch wenn gerade anders sortiert wird. */
+  studentOrder?: string[]
   /** Abgeschlossen und archiviert: nur noch lesbar (F22) */
   archived?: boolean
   gradingKey: GradingKey

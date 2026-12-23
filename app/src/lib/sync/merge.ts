@@ -6,8 +6,8 @@
 //  - beide gleich geändert → egal
 //  - beide verschieden geändert → Konflikt: die neuere Änderung gilt vorläufig,
 //    der Konflikt wird angezeigt und kann von Hand entschieden werden (nie still überschrieben).
-import { sortStudents } from '../calc'
-import type { AppData, Assessment, Course, Grade, Override, Student, StudentEvent, StudentNote } from '../model'
+import { orderStudents } from '../calc'
+import type { AppData, Assessment, Course, Grade, Impression, Override, Student, StudentEvent, StudentNote, StudentSort } from '../model'
 
 export type Flat = Record<string, unknown>
 
@@ -16,6 +16,21 @@ type CourseMeta = Pick<
   'name' | 'subject' | 'schoolYear' | 'term' | 'system' | 'rounding' | 'gradingKey' | 'categories' | 'createdAt' | 'archived'
 >
 type AssessmentEntry = Omit<Assessment, 'id'>
+/** Sortierung der Schülerliste. Schlüssel endet auf „/order“: wie die Spaltenreihenfolge nie ein Konflikt. */
+interface StudentOrderEntry {
+  sort?: StudentSort
+  ids?: string[]
+}
+
+/** Aufbau der Sync-Datei. 2 = mit Sortierung, Klasse, Geschlecht und mündlichen Eindrücken. */
+export const SYNC_SCHEMA = 2
+
+const studentEntry = (s: Omit<Student, 'id'>): Omit<Student, 'id'> => ({
+  lastName: s.lastName,
+  firstName: s.firstName,
+  ...(s.gender ? { gender: s.gender } : {}),
+  ...(s.className ? { className: s.className } : {}),
+})
 
 /** AppData → flache Einträge. Geräte-Einstellungen werden nicht abgeglichen. */
 export function flatten(d: AppData): Flat {
@@ -36,7 +51,9 @@ export function flatten(d: AppData): Flat {
     }
     f[`${p}/meta`] = meta
     f[`${p}/order`] = c.assessments.map((a) => a.id)
-    for (const s of c.students) f[`${p}/s/${s.id}`] = { lastName: s.lastName, firstName: s.firstName }
+    for (const s of c.students) f[`${p}/s/${s.id}`] = studentEntry(s)
+    if (c.studentSort || c.studentOrder)
+      f[`${p}/students/order`] = { sort: c.studentSort, ids: c.studentOrder } satisfies StudentOrderEntry
     for (const a of c.assessments) {
       const { id, ...rest } = a
       f[`${p}/a/${id}`] = rest
@@ -48,6 +65,8 @@ export function flatten(d: AppData): Flat {
       for (const n of list) f[`${p}/n/${sid}/${n.id}`] = { date: n.date, text: n.text }
     for (const [sid, list] of Object.entries(c.events ?? {}))
       for (const e of list) f[`${p}/e/${sid}/${e.id}`] = { date: e.date, kind: e.kind }
+    for (const [sid, list] of Object.entries(c.impressions ?? {}))
+      for (const i of list) f[`${p}/i/${sid}/${i.id}`] = { date: i.date, value: i.value }
   }
   return f
 }
@@ -99,10 +118,19 @@ export function unflatten(f: Flat, settings: AppData['settings'], courseOrder: s
       case 'e':
         ;((c.events ??= {})[parts[3]] ??= []).push({ id: parts[4], ...(v as Omit<StudentEvent, 'id'>) })
         break
+      case 'i':
+        ;((c.impressions ??= {})[parts[3]] ??= []).push({ id: parts[4], ...(v as Omit<Impression, 'id'>) })
+        break
+      case 'students': {
+        const o = v as StudentOrderEntry
+        if (o.sort) c.studentSort = o.sort
+        if (o.ids) c.studentOrder = o.ids
+        break
+      }
     }
   }
   for (const c of courses.values()) {
-    c.students = sortStudents(c.students)
+    c.students = orderStudents(c.students, c.studentSort, c.studentOrder)
     const m = assessments.get(c.id) ?? new Map<string, Assessment>()
     const order = (f[`c/${c.id}/order`] as string[] | undefined) ?? []
     const seen = new Set<string>()
@@ -118,6 +146,7 @@ export function unflatten(f: Flat, settings: AppData['settings'], courseOrder: s
     c.assessments.push(...rest)
     for (const list of Object.values(c.studentNotes)) list.sort((x, y) => x.date.localeCompare(y.date))
     for (const list of Object.values(c.events ?? {})) list.sort((x, y) => x.date.localeCompare(y.date))
+    for (const list of Object.values(c.impressions ?? {})) list.sort((x, y) => x.date.localeCompare(y.date))
   }
   const list = [...courses.values()]
   const pos = (id: string) => {
@@ -216,6 +245,29 @@ export function merge(base: Flat, mine: Flat, theirs: Flat, mineNewer = true): M
   return { merged, conflicts, pulled, pushed }
 }
 
+/**
+ * Ältere App-Versionen kennen Sortierung, Klasse, Geschlecht und Eindrücke nicht und lassen sie beim Hochladen weg.
+ * Das ist kein Löschen: für eine Datei von so einem Gerät gilt dafür der Stand des letzten Abgleichs.
+ */
+export function restoreMissing(base: Flat, theirs: Flat): Flat {
+  const out = { ...theirs }
+  for (const [k, v] of Object.entries(base)) {
+    const [, cid, kind] = k.split('/')
+    if (!(`c/${cid}/meta` in theirs)) continue
+    if (kind === 'i' || kind === 'students') out[k] ??= v
+    else if (kind === 's' && out[k]) {
+      const { gender, className } = v as Student
+      out[k] = studentEntry({ gender, className, ...(out[k] as Student) })
+    }
+  }
+  return out
+}
+
+/** Unterscheiden sich zwei Stände überhaupt, auch nur in einer Reihenfolge? Entscheidet, ob hochgeladen wird. */
+export function differs(a: Flat, b: Flat): boolean {
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].some((k) => !same(a[k], b[k]))
+}
+
 /** Anzahl der Einträge, die sich seit dem letzten Abgleich geändert haben (für "3 Änderungen ausstehend"). */
 export function countChanges(base: Flat, mine: Flat): number {
   let n = 0
@@ -237,7 +289,7 @@ export function describeConflict(key: string, data: AppData): string {
     case 'meta':
       return `${cname}: Kurs-Einstellungen`
     case 's':
-      return `${cname}: Name von ${student(a)}`
+      return `${cname}: Angaben zu ${student(a)}`
     case 'a':
       return `${cname}: Leistung „${c?.assessments.find((x) => x.id === a)?.title ?? '?'}“`
     case 'g':
@@ -248,6 +300,8 @@ export function describeConflict(key: string, data: AppData): string {
       return `${cname}: Notiz zu ${student(a)}`
     case 'e':
       return `${cname}: Fehlzeit/Hausaufgabe von ${student(a)}`
+    case 'i':
+      return `${cname}: Mündlicher Eindruck von ${student(a)}`
     default:
       return cname
   }

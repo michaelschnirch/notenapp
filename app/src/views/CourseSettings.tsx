@@ -3,7 +3,7 @@ import { Dialog } from '../components/Dialog'
 import { CategoryEditor, WeightLockNotice } from '../components/CategoryEditor'
 import { weightsLocked } from '../lib/calc'
 import { defaultKey, formatGrade } from '../lib/grading'
-import { parseStudentList } from '../lib/importStudents'
+import { nameLabel, parseStudentList } from '../lib/importStudents'
 import { type Category, type Course, type GradingSystem, type Rounding } from '../lib/model'
 import { nextTerm, useStore } from '../lib/store'
 
@@ -314,11 +314,11 @@ export function AddStudentsDialog({ course, onClose }: { course: Course; onClose
         </>
       }
     >
-      <p className="hint">Aus Excel kopieren und einfügen. Eine Zeile pro Schüler, z. B. „Müller, Anna“ oder zwei Spalten.</p>
+      <p className="hint">Aus Excel kopieren und einfügen. Eine Zeile pro Schüler, z. B. „Müller, Anna“ oder zwei Spalten. Spalten für Klasse und Geschlecht (w/m/d) werden erkannt.</p>
       <textarea autoFocus rows={8} value={text} onChange={(e) => setText(e.target.value)} />
       {parsed.length > 0 && (
         <div className="preview">
-          {parsed.map((p) => `${p.lastName}, ${p.firstName}`).join(' · ')}
+          {parsed.map(nameLabel).join(' · ')}
         </div>
       )}
     </Dialog>

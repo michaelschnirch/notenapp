@@ -1,5 +1,5 @@
 import { formatGrade, viertelWholeNote } from './grading'
-import type { Course, EventKind, GradingSystem, Rounding } from './model'
+import { GENDERS, type Course, type EventKind, type GradingSystem, type Rounding, type Student, type StudentSort } from './model'
 
 const EPS = 1e-9
 
@@ -118,6 +118,34 @@ export function sortStudents<T extends { lastName: string; firstName: string }>(
       a.lastName.localeCompare(b.lastName, 'de', { sensitivity: 'base' }) ||
       a.firstName.localeCompare(b.firstName, 'de', { sensitivity: 'base' }),
   )
+}
+
+/**
+ * Schülerliste nach der gewählten Sortierung (F23). Bei Gleichstand alphabetisch,
+ * Schüler ohne Angabe (Geschlecht, Klasse, Platz in der eigenen Reihenfolge) stehen am Ende.
+ */
+export function orderStudents(list: Student[], sort: StudentSort = 'name', manual: string[] = []): Student[] {
+  const byName = sortStudents(list)
+  const rank = (i: number) => (i < 0 ? Number.MAX_SAFE_INTEGER : i)
+  switch (sort) {
+    case 'gender': {
+      const r = (s: Student) => rank(s.gender ? GENDERS.indexOf(s.gender) : -1)
+      return byName.sort((a, b) => r(a) - r(b))
+    }
+    case 'class':
+      return byName.sort((a, b) => {
+        if (!a.className || !b.className) return Number(!a.className) - Number(!b.className)
+        // numeric: 9b steht vor 10a
+        return a.className.localeCompare(b.className, 'de', { sensitivity: 'base', numeric: true })
+      })
+    case 'manual': {
+      const pos = new Map(manual.map((id, i) => [id, i]))
+      const r = (s: Student) => rank(pos.get(s.id) ?? -1)
+      return byName.sort((a, b) => r(a) - r(b))
+    }
+    default:
+      return byName
+  }
 }
 
 export interface SeriesPoint {

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { parseStudentList } from '../lib/importStudents'
+import { nameLabel, parseStudentList } from '../lib/importStudents'
 import { currentSchoolYear, useStore } from '../lib/store'
 import { newId, type Category, type GradingSystem } from '../lib/model'
 import { CategoryEditor } from '../components/CategoryEditor'
@@ -116,7 +116,7 @@ export function NewCourseForm({ onDone, onCancel }: { onDone: (id: string) => vo
         <CategoryEditor cats={cats} onChange={setCats} />
       </div>
       <label>
-        Schülerliste <span className="hint">aus Excel kopieren und hier einfügen (Strg+V). Eine Zeile pro Schüler.</span>
+        Schülerliste <span className="hint">aus Excel kopieren und hier einfügen (Strg+V). Eine Zeile pro Schüler, gern auch mit Spalten für Klasse und Geschlecht (w/m/d).</span>
         <textarea
           rows={6}
           placeholder={'Müller, Anna\nSchmidt, Ben\n… oder zwei Spalten Nachname | Vorname'}
@@ -127,7 +127,7 @@ export function NewCourseForm({ onDone, onCancel }: { onDone: (id: string) => vo
       {parsed.length > 0 && (
         <div className="preview">
           <strong>{parsed.length} Schüler erkannt</strong> (alphabetisch):{' '}
-          {parsed.slice(0, 8).map((p) => `${p.lastName}, ${p.firstName}`).join(' · ')}
+          {parsed.slice(0, 8).map(nameLabel).join(' · ')}
           {parsed.length > 8 && ' …'}
         </div>
       )}
