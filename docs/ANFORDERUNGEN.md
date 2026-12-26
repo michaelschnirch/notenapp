@@ -71,6 +71,8 @@ Priorität: **Muss** = erste Version, **Soll** = bald danach, **Kann** = später
 | F20 | Export | Schülerübersicht als PDF für Elterngespräche | Soll |
 | F21 | Suche | Globale Suche nach Schüler, Kurs, Leistung | Soll |
 | F22 | Archiv | Abgeschlossene Schuljahre archivieren, nur lesbar | Soll |
+| F23 | Klassen & Kurse | Schülerliste sortieren: alphabetisch, nach Geschlecht, nach Klasse (gemischte Kurse) oder von Hand | Soll |
+| F24 | Mündlich | Mündlicher Eindruck (−−, −, 0, +, ++) als Hinweis, zählt nie in eine Note | Soll |
 
 Bewusst nicht enthalten: Stundenplan, Kalender, Unterrichtsplanung. Das sind die Bereiche, die TeacherTool und TeacherStudio schwer machen.
 

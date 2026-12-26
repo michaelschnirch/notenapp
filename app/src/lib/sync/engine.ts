@@ -6,7 +6,7 @@ import { deriveDataKey, newSalt, PBKDF2_ITERATIONS, seal, unseal, type Sealed } 
 import type { AppData } from '../model'
 import { flushSave, useStore } from '../store'
 import { deleteSecret, getSecret, putSecret } from '../storage'
-import { countChanges, flatten, merge, unflatten, type Conflict, type Flat } from './merge'
+import { countChanges, differs, flatten, merge, restoreMissing, SYNC_SCHEMA, unflatten, type Conflict, type Flat } from './merge'
 import { DavError, getFile, joinUrl, makeFolder, putFile, type DavConfig } from './webdav'
 
 export const SYNC_FOLDER = 'Notenapp'
@@ -36,6 +36,8 @@ interface RemoteEnvelope {
 interface RemotePayload {
   flat: Flat
   courseOrder: string[]
+  /** fehlt bei Dateien von App-Versionen bis 2.2 */
+  schema?: number
 }
 
 export type SyncStatus = 'aus' | 'bereit' | 'laeuft' | 'fehler' | 'offline'
@@ -178,11 +180,15 @@ async function syncOnce(c: SyncConfig): Promise<boolean> {
   const remote = await getFile(c, fileUrl(c))
   let env: RemoteEnvelope | null = null
   let theirs: Flat = {}
+  /** Inhalt der Datei, wie sie wirklich auf dem Speicher liegt */
+  let uploaded: Flat = {}
   if (remote) {
     env = JSON.parse(remote.text) as RemoteEnvelope
     const k = await keyFor(env.salt, env.iterations, c.syncPassword)
     try {
-      theirs = (await unseal<RemotePayload>(k, env.data)).flat
+      const p = await unseal<RemotePayload>(k, env.data)
+      theirs = (p.schema ?? 1) < SYNC_SCHEMA ? restoreMissing(meta?.base ?? {}, p.flat) : p.flat
+      uploaded = p.flat
     } catch {
       throw new DavError('anmeldung', 'Das Sync-Passwort passt nicht zu den Daten auf dem Speicher.')
     }
@@ -198,11 +204,12 @@ async function syncOnce(c: SyncConfig): Promise<boolean> {
   const next: AppData = unflatten(r.merged, before.settings, order)
   if (r.pulled > 0 || countChanges(mine, r.merged) > 0) useStore.getState().replaceFromSync(next)
 
-  if (!remote || countChanges(theirs, r.merged) > 0) {
+  // Auch eine reine Umsortierung hochladen, sonst holt der nächste Abgleich die alte Reihenfolge zurück
+  if (!remote || differs(uploaded, r.merged)) {
     const salt = env?.salt ?? newSalt()
     const iterations = env?.iterations ?? PBKDF2_ITERATIONS
     const k = await keyFor(salt, iterations, c.syncPassword)
-    const payload: RemotePayload = { flat: r.merged, courseOrder: order }
+    const payload: RemotePayload = { flat: r.merged, courseOrder: order, schema: SYNC_SCHEMA }
     const out: RemoteEnvelope = { format: 'notenapp-sync', v: 1, salt, iterations, updatedAt: Date.now(), data: await seal(k, payload) }
     try {
       await putFile(c, fileUrl(c), JSON.stringify(out), remote ? remote.etag ?? undefined : null)

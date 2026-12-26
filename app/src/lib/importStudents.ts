@@ -1,58 +1,79 @@
 import { sortStudents } from './calc'
+import type { Gender, Student } from './model'
 
-export interface ParsedName {
-  lastName: string
-  firstName: string
+export type ParsedName = Omit<Student, 'id'>
+
+/** Kurzform für die Vorschau, z. B. „Müller, Anna (10a, w)“ */
+export const nameLabel = (p: ParsedName) => {
+  const extra = [p.className, p.gender].filter(Boolean).join(', ')
+  return `${p.lastName}, ${p.firstName}${extra ? ` (${extra})` : ''}`
+}
+
+const CLASS_HEAD = /^(klasse|klassen|kl\.?)$/
+const GENDER_HEAD = /^(geschlecht|geschl\.?|gender|[mwd]\/[mwd](\/[mwd])?)$/
+/** Klassenbezeichnung mit Buchstaben („10a“, „9 b“) oder Kursstufe („J1“); reine Zahlen sind eher laufende Nummern. */
+const CLASS_VALUE = /^(\d{1,2}\s?[./-]?\s?[a-z]\d?|(J|K|Q|E|KS|EF)\s?\d?\d)$/i
+
+export function parseGender(s: string): Gender | undefined {
+  const t = s.trim().toLowerCase()
+  if (/^(w|weiblich|f|female)$/.test(t)) return 'w'
+  if (/^(m|männlich|maennlich|male)$/.test(t)) return 'm'
+  if (/^(d|divers)$/.test(t)) return 'd'
+  return undefined
 }
 
 /**
  * Liest eine Schülerliste, die aus Excel oder einer CSV-Datei eingefügt wurde (F2).
  * Erkennt: Spalten (Tab, Semikolon), Kopfzeile mit "Vorname"/"Nachname",
- * eine Spalte "Nachname, Vorname" oder "Vorname Nachname".
+ * eine Spalte "Nachname, Vorname" oder "Vorname Nachname", dazu Spalten für Klasse und Geschlecht (F23).
  */
 export function parseStudentList(text: string): ParsedName[] {
   const lines = text
     .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0)
+    // nur Leerzeichen am Rand entfernen: ein Tab am Anfang ist eine leere Spalte
+    .map((l) => l.replace(/^ +|\s+$/g, ''))
+    .filter((l) => l.trim().length > 0)
   if (lines.length === 0) return []
 
-  const sep = lines.some((l) => l.includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) ? ';' : null
-  let lastIdx = 0
-  let firstIdx = 1
-  let start = 0
-
-  if (sep) {
-    const head = lines[0].split(sep).map((h) => h.trim().toLowerCase())
-    const fi = head.findIndex((h) => h === 'vorname' || h === 'vornamen')
-    const li = head.findIndex((h) => h === 'nachname' || h === 'name' || h === 'familienname')
-    if (fi >= 0 || li >= 0) {
-      start = 1
-      if (fi >= 0) firstIdx = fi
-      if (li >= 0) lastIdx = li
-      if (fi >= 0 && li < 0) lastIdx = fi === 0 ? 1 : 0
-      if (li >= 0 && fi < 0) firstIdx = li === 0 ? 1 : 0
-    }
-  } else if (/^(name|nachname|schüler|schueler)/i.test(lines[0]) && lines[0].split(/\s+/).length <= 3 && !lines[0].includes(',')) {
-    start = 1
+  const sep = lines.some((l) => l.trim().includes('\t')) ? '\t' : lines.some((l) => l.includes(';')) ? ';' : null
+  if (!sep) {
+    const headed = /^(name|nachname|schüler|schueler)/i.test(lines[0].trim()) && lines[0].trim().split(/\s+/).length <= 3 && !lines[0].includes(',')
+    return sortStudents(lines.slice(headed ? 1 : 0).map((l) => splitSingle(l.trim().replace(/^"|"$/g, ''))))
   }
 
+  let rows = lines.map((l) => l.split(sep).map((c) => c.trim().replace(/^"|"$/g, '')))
+  const head = rows[0].map((h) => h.toLowerCase())
+  const fi = head.findIndex((h) => h === 'vorname' || h === 'vornamen')
+  const li = head.findIndex((h) => h === 'nachname' || h === 'name' || h === 'familienname')
+  let ci = -1
+  let gi = -1
+  if (fi >= 0 || li >= 0) {
+    rows = rows.slice(1)
+    ci = head.findIndex((h) => CLASS_HEAD.test(h))
+    gi = head.findIndex((h) => GENDER_HEAD.test(h))
+  } else {
+    // ohne Kopfzeile am Inhalt erkennen: alle ausgefüllten Felder einer Spalte müssen passen
+    const width = Math.max(...rows.map((r) => r.length))
+    const column = (test: (v: string) => boolean) =>
+      Array.from({ length: width }, (_, i) => rows.map((r) => r[i]).filter(Boolean)).findIndex((vals) => vals.length > 0 && vals.every(test))
+    ci = column((v) => CLASS_VALUE.test(v))
+    gi = column((v) => parseGender(v) !== undefined)
+  }
+  // Namensspalten: laut Kopfzeile, sonst die ersten beiden übrigen Spalten
+  const width = Math.max(...rows.map((r) => r.length), head.length)
+  const free = Array.from({ length: width }, (_, i) => i).filter((i) => i !== ci && i !== gi && i !== fi && i !== li)
+  const lastIdx = li >= 0 ? li : (free.shift() ?? -1)
+  const firstIdx = fi >= 0 ? fi : (free.shift() ?? -1)
+
   const out: ParsedName[] = []
-  for (const line of lines.slice(start)) {
-    let lastName = ''
-    let firstName = ''
-    if (sep) {
-      const cols = line.split(sep).map((c) => c.trim().replace(/^"|"$/g, ''))
-      if (cols.filter(Boolean).length === 1) {
-        ;({ lastName, firstName } = splitSingle(cols.find(Boolean)!))
-      } else {
-        lastName = cols[lastIdx] ?? ''
-        firstName = cols[firstIdx] ?? ''
-      }
-    } else {
-      ;({ lastName, firstName } = splitSingle(line.replace(/^"|"$/g, '')))
-    }
-    if (lastName || firstName) out.push({ lastName, firstName })
+  for (const cols of rows) {
+    const last = cols[lastIdx] ?? ''
+    const first = cols[firstIdx] ?? ''
+    const name = last && first ? { lastName: last, firstName: first } : splitSingle(last || first)
+    if (!name.lastName && !name.firstName) continue
+    const gender = parseGender(cols[gi] ?? '')
+    const className = cols[ci] ?? ''
+    out.push({ ...name, ...(gender ? { gender } : {}), ...(className ? { className } : {}) })
   }
   return sortStudents(out)
 }

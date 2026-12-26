@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { convertPoints, DEFAULT_KEY, defaultKey, deNumber, formatGrade, pointsFromTasks, viertelWholeNote } from './grading'
-import { sortStudents } from './calc'
+import { orderStudents } from './calc'
+import { impressionSymbol } from './impressions'
 import type { ParsedName } from './importStudents'
 import {
   newId,
@@ -11,8 +12,11 @@ import {
   type Course,
   type EventKind,
   type GradingSystem,
+  type ImpressionValue,
   type Override,
   type Settings,
+  type Student,
+  type StudentSort,
 } from './model'
 import { loadData, saveData } from './storage'
 import { normalizeData } from './files'
@@ -55,6 +59,14 @@ export function nextTerm(schoolYear: string, term: 1 | 2): { schoolYear: string;
   return { schoolYear: `${y}/${String(y + 1).slice(2)}`, term: 1 }
 }
 
+export interface StudentListUpdate {
+  sort: StudentSort
+  /** Eigene Reihenfolge (Schüler-IDs), falls es eine gibt */
+  order?: string[]
+  /** Geänderte Angaben je Schüler */
+  details?: Record<string, Pick<Student, 'gender' | 'className'>>
+}
+
 interface State {
   data: AppData
   loaded: boolean
@@ -83,6 +95,8 @@ interface State {
   addStudents: (courseId: string, names: ParsedName[]) => void
   updateStudent: (courseId: string, studentId: string, patch: Partial<ParsedName>) => void
   removeStudent: (courseId: string, studentId: string) => void
+  /** Sortierung, eigene Reihenfolge sowie Klasse und Geschlecht in einem Schritt ändern (F23) */
+  updateStudentList: (courseId: string, u: StudentListUpdate) => void
 
   addAssessment: (courseId: string, a: Omit<Assessment, 'id'>) => string
   updateAssessment: (courseId: string, id: string, patch: Partial<Assessment>) => void
@@ -100,6 +114,9 @@ interface State {
   /** Fehlzeit oder fehlende Hausaufgabe eintragen (F16) */
   addEvent: (courseId: string, studentId: string, kind: EventKind, date?: string) => void
   removeEvent: (courseId: string, studentId: string, eventId: string) => void
+  /** Mündlichen Eindruck festhalten (F24); ändert keine Note */
+  addImpression: (courseId: string, studentId: string, value: ImpressionValue, date?: string) => void
+  removeImpression: (courseId: string, studentId: string, impressionId: string) => void
 
   /** Mündliche Note im Unterricht (F15): landet in der Spalte "Mündlich" des heutigen Tages. */
   quickOral: (courseId: string, studentId: string, points: number) => void
@@ -108,6 +125,11 @@ interface State {
 }
 
 type Mut = (d: AppData) => void
+
+/** Schülerliste nach der Sortierung des Kurses ordnen. */
+function reorder(c: Course) {
+  c.students = orderStudents(c.students, c.studentSort, c.studentOrder)
+}
 
 /** Noten einer Klausur mit Aufgaben neu berechnen (nach Änderung von Aufgaben oder Notenschlüssel). */
 function recomputeTasks(c: Course, assessmentId?: string) {
@@ -194,7 +216,7 @@ export const useStore = create<State>((set, get) => {
             { id: newId(), name: 'Schriftlich', weight: 50 },
             { id: newId(), name: 'Mündlich', weight: 50 },
           ],
-          students: sortStudents(students.map((s) => ({ id: newId(), ...s }))),
+          students: orderStudents(students.map((s) => ({ id: newId(), ...s }))),
           assessments: [],
           grades: {},
           overrides: {},
@@ -229,6 +251,7 @@ export const useStore = create<State>((set, get) => {
       const now = Date.now()
       change('Kurs angelegt', (d) => {
         const catMap = new Map(src.categories.map((c) => [c.id, newId()]))
+        const stMap = new Map(src.students.map((s) => [s.id, newId()]))
         d.courses.push({
           id,
           name: opts.name,
@@ -238,7 +261,9 @@ export const useStore = create<State>((set, get) => {
           system: src.system,
           rounding: src.rounding,
           categories: src.categories.map((c) => ({ ...c, id: catMap.get(c.id)! })),
-          students: opts.withStudents ? src.students.map((s) => ({ ...s, id: newId() })) : [],
+          students: opts.withStudents ? src.students.map((s) => ({ ...s, id: stMap.get(s.id)! })) : [],
+          ...(opts.withStudents && src.studentSort ? { studentSort: src.studentSort } : {}),
+          ...(opts.withStudents && src.studentOrder ? { studentOrder: src.studentOrder.flatMap((x) => stMap.get(x) ?? []) } : {}),
           // Leistungsstruktur ohne Noten, ohne Tagesspalten für mündliche Schnellnoten
           assessments: opts.withAssessments
             ? src.assessments
@@ -273,7 +298,8 @@ export const useStore = create<State>((set, get) => {
     addStudents: (courseId, names) =>
       change('Schüler hinzugefügt', (d) =>
         touch(d, courseId, (c) => {
-          c.students = sortStudents([...c.students, ...names.map((n) => ({ id: newId(), ...n }))])
+          c.students.push(...names.map((n) => ({ id: newId(), ...n })))
+          reorder(c)
         }),
       ),
     updateStudent: (courseId, studentId, patch) =>
@@ -281,13 +307,22 @@ export const useStore = create<State>((set, get) => {
         touch(d, courseId, (c) => {
           const s = c.students.find((x) => x.id === studentId)
           if (s) Object.assign(s, patch)
-          c.students = sortStudents(c.students)
+          reorder(c)
         }),
       ),
     removeStudent: (courseId, studentId) =>
       change('Schüler entfernt', (d) =>
         touch(d, courseId, (c) => {
           c.students = c.students.filter((s) => s.id !== studentId)
+        }),
+      ),
+    updateStudentList: (courseId, { sort, order, details = {} }) =>
+      change('Schülerliste geändert', (d) =>
+        touch(d, courseId, (c) => {
+          for (const s of c.students) if (details[s.id]) Object.assign(s, details[s.id])
+          c.studentSort = sort
+          if (order) c.studentOrder = order
+          reorder(c)
         }),
       ),
 
@@ -393,6 +428,22 @@ export const useStore = create<State>((set, get) => {
       change('Eintrag gelöscht', (d) =>
         touch(d, courseId, (c) => {
           if (c.events?.[studentId]) c.events[studentId] = c.events[studentId].filter((e) => e.id !== eventId)
+        }),
+      ),
+    addImpression: (courseId, studentId, value, date = todayIso()) => {
+      const st = get().data.courses.find((x) => x.id === courseId)?.students.find((x) => x.id === studentId)
+      change(`${st?.firstName ?? 'Schüler'}: Eindruck ${impressionSymbol(value)}`, (d) =>
+        touch(d, courseId, (c) => {
+          const list = ((c.impressions ??= {})[studentId] ??= [])
+          list.push({ id: newId(), date, value })
+          list.sort((x, y) => x.date.localeCompare(y.date))
+        }),
+      )
+    },
+    removeImpression: (courseId, studentId, impressionId) =>
+      change('Eindruck gelöscht', (d) =>
+        touch(d, courseId, (c) => {
+          if (c.impressions?.[studentId]) c.impressions[studentId] = c.impressions[studentId].filter((i) => i.id !== impressionId)
         }),
       ),
 

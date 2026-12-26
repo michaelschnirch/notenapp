@@ -3,7 +3,8 @@ import { assessmentStats, categoryAverage, finalGrade, totalAverage } from '../l
 import { GradePad } from '../components/GradePad'
 import { checkGradeInput, formatAverage, formatGrade, gradeLevel, pointsToNote } from '../lib/grading'
 import { padActive } from '../lib/keypad'
-import type { Assessment, Course, Student } from '../lib/model'
+import { hasImpressions, impressionClass, impressionSymbol, impressionSummary } from '../lib/impressions'
+import { SORT_LABELS, type Assessment, type Course, type Student } from '../lib/model'
 import { useStore } from '../lib/store'
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
   onNewAssessment: () => void
   onEditCategories: () => void
   onEnterTasks: (assessmentId: string) => void
+  onSortStudents: () => void
+  onImpressions: () => void
 }
 
 const TYPE_SHORT: Record<string, string> = {
@@ -35,7 +38,7 @@ function focusCell(r: number, c: number, select = true) {
 }
 
 /** Notentabelle wie in Excel (B1, B2): Schüler als Zeilen, Leistungen als Spalten, Durchschnitte rechts. */
-export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAssessment, onEditCategories, onEnterTasks }: Props) {
+export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAssessment, onEditCategories, onEnterTasks, onSortStudents, onImpressions }: Props) {
   const colorCoding = useStore((s) => s.data.settings.colorCoding)
   const moveAssessment = useStore((s) => s.moveAssessment)
   const setGradeNote = useStore((s) => s.setGradeNote)
@@ -49,6 +52,7 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dragOver, setDragOver] = useState<number | null>(null)
   const sys = course.system
+  const showImpressions = hasImpressions(course)
 
   const selA = sel && course.assessments.find((a) => a.id === sel.a)
   const selS = sel && course.students.find((s) => s.id === sel.s)
@@ -94,7 +98,12 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
         <table className="grades">
           <thead>
             <tr>
-              <th className="sticky-col name-col">Name</th>
+              <th className="sticky-col name-col">
+                <button className="th-btn" disabled={course.archived} onClick={onSortStudents} title="Schülerliste sortieren">
+                  <span className="th-title">Name{!course.archived && ' ⇅'}</span>
+                  <span className="th-meta">{SORT_LABELS[course.studentSort ?? 'name']}</span>
+                </button>
+              </th>
               {course.assessments.map((a, i) => {
                 const st = assessmentStats(course, a.id)
                 return (
@@ -131,6 +140,14 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                   </button>
                 )}
               </th>
+              {showImpressions && (
+                <th className="sum cat-th">
+                  <button className="th-btn" disabled={course.archived} onClick={onImpressions} title="Mündlicher Eindruck, zählt nicht in die Note">
+                    <span className="th-title">Eindruck</span>
+                    <span className="th-meta">zählt nicht</span>
+                  </button>
+                </th>
+              )}
               {course.categories.map((c) => (
                 <th key={c.id} className="sum cat-th">
                   <button className="th-btn" onClick={onEditCategories} title="Kategorien und Gewichtung ändern">
@@ -147,11 +164,13 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
             {course.students.map((s, r) => {
               const fg = finalGrade(course, s.id)
               const lvl = colorCoding ? gradeLevel(fg.final) : null
+              const imp = impressionSummary(course.impressions?.[s.id])
               return (
                 <tr key={s.id} className={sel?.s === s.id ? 'row-sel' : ''}>
                   <th className="sticky-col name-col" scope="row">
                     <button className="name-btn" onClick={() => onOpenStudent(s.id)}>
                       <span className="last">{s.lastName}</span>, {s.firstName}
+                      {s.className && <span className="class-tag">{s.className}</span>}
                     </button>
                   </th>
                   {course.assessments.map((a, c) => (
@@ -170,6 +189,16 @@ export function GradeTable({ course, onEditAssessment, onOpenStudent, onNewAsses
                     />
                   ))}
                   <td className="add-col" />
+                  {showImpressions && (
+                    <td className="sum num" title={imp?.detail}>
+                      {imp && (
+                        <>
+                          <span className={`pill ${colorCoding ? impressionClass(imp.value) : ''}`}>{impressionSymbol(imp.value)}</span>{' '}
+                          <span className="imp-count">{imp.count}×</span>
+                        </>
+                      )}
+                    </td>
+                  )}
                   {course.categories.map((c) => (
                     <td key={c.id} className="sum num">
                       {formatAverage(categoryAverage(course, s.id, c.id), sys, course.rounding)}

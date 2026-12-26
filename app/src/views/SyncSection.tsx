@@ -45,7 +45,7 @@ function describeValue(key: string, v: unknown, system: GradingSystem): string {
     case 'g':
       return `${o.points == null ? 'keine Note' : formatGrade(o.points as number, system)}${o.note ? ` („${o.note}“)` : ''}`
     case 's':
-      return `${o.firstName} ${o.lastName}`
+      return [`${o.firstName} ${o.lastName}`, o.className, o.gender].filter(Boolean).join(', ')
     case 'o':
       return `${formatGrade(o.points as number, system)} – ${o.reason}`
     case 'n':
