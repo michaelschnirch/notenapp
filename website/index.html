@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notenapp: Noten für die Oberstufe, verschlüsselt auf deinem Gerät</title>
+<meta name="description" content="Kostenlose Notenverwaltung für Lehrkräfte in der Oberstufe. 15-Punkte-System, Noten mit Tendenz oder Viertelnoten, feste Gewichtung, mündliche Noten am Handy. Läuft offline und speichert verschlüsselt. Für Windows, Mac und Android.">
+<meta name="theme-color" content="#2f5d8a">
+<meta property="og:title" content="Notenapp: alle Noten an einem Ort">
+<meta property="og:description" content="Kostenlose Notenverwaltung für die Oberstufe. Offline, verschlüsselt, quelloffen.">
+<meta property="og:image" content="assets/img/teilen.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/icon-32.png">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.1 10.4 4v7.3H3V5.1Zm8.4-1.2L21 2.5v8.8h-9.6V3.9ZM3 12.7h7.4V20L3 18.9v-6.2Zm8.4 0H21v8.8l-9.6-1.4v-7.4Z"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="i-android" viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></g></symbol>
+  <symbol id="i-device" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="11" r="2.6"/><path d="M8.5 17.2a4.2 4.2 0 0 1 7 0"/></g></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.3L20 15.5"/><path d="M20 20v-4.5h-4.5"/></g></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></g></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14"/><path d="m5 7-3 6a3 3 0 0 0 6 0L5 7Zm14 0-3 6a3 3 0 0 0 6 0l-3-6Z"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></g></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5M10 12.5h4"/></g></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></g></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></g></symbol>
+  <symbol id="i-lupe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v5M8 10.5h5"/></g></symbol>
+</svg>
+<a class="springen" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="kopf">
+  <div class="innen">
+    <a class="marke" href="#" aria-label="Notenapp, zum Seitenanfang">
+      <img src="assets/img/icon-64.png" width="28" height="28" alt="">
+      <span><span class="n">Noten</span><span class="a">app</span></span>
+    </a>
+    <nav aria-label="Seitenbereiche">
+      <a href="#video">Video</a>
+      <a href="#funktionen">Funktionen</a>
+      <a href="#datenschutz">Datenschutz</a>
+      <a href="#fragen">Fragen</a>
+      <a class="hilfe-link" href="hilfe.html">Hilfe</a>
+      <a class="dl-link" href="#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt">
+
+<section class="buehne">
+  <div class="innen">
+    <div>
+      <span class="vorzeile">Version 2.3 · kostenlos</span>
+      <h1>Alle Noten an einem Ort. <span class="zwei">Nur auf deinem Gerät.</span></h1>
+      <p class="unter">Notizbuch, Excel-Liste und Zettel im Lehrerzimmer darfst du aufräumen. Am Computer trägst du Klausuren ein, im Unterricht mündliche Noten am Handy, und die Schnitte stimmen immer.</p>
+      <div class="stores" data-stores>
+        <a class="store" data-os="windows" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Windows-Setup.exe"><svg aria-hidden="true"><use href="#i-windows"/></svg><span><small>Download für</small><strong>Windows</strong></span></a>
+        <a class="store" data-os="mac" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Mac.dmg"><svg aria-hidden="true"><use href="#i-apple"/></svg><span><small>Download für</small><strong>macOS</strong></span></a>
+        <a class="store" data-os="android" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Android.apk"><svg aria-hidden="true"><use href="#i-android"/></svg><span><small>Download für</small><strong>Android</strong></span></a>
+        <span class="store bald" data-os="ios"><svg aria-hidden="true"><use href="#i-apple"/></svg><span><small>Bald im</small><strong>App Store</strong></span></span>
+      </div>
+      <ul class="fakten" aria-label="Auf einen Blick">
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Ohne Konto</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Läuft offline</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Verschlüsselt</li>
+        <li><svg aria-hidden="true"><use href="#i-check"/></svg>Quelloffen (GPL-3.0)</li>
+      </ul>
+    </div>
+
+    <figure class="demo einblenden" aria-label="Vorführung: Punkte werden eingetragen, die Schnitte rechnen sich neu" style="margin:0">
+      <div class="demo-kopf">
+        <strong>M1 Mathematik</strong><span>1. Halbjahr</span>
+        <span class="gew">Schriftlich 50 % · Mündlich 50 %</span>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Klausur</th><th scope="col">Mündl.</th><th scope="col">Ø</th></tr></thead>
+        <tbody>
+          <tr><td><b>Albrecht</b>, Lena</td><td><div class="zelle g-gut">11</div></td><td><div class="zelle" data-z="0"></div></td><td><div class="schnitt" data-s="0">11,00</div></td></tr>
+          <tr><td><b>Bauer</b>, Jonas</td><td><div class="zelle g-mittel">9</div></td><td><div class="zelle" data-z="1"></div></td><td><div class="schnitt" data-s="1">9,00</div></td></tr>
+          <tr><td><b>Çelik</b>, Elif</td><td><div class="zelle g-gut">12</div></td><td><div class="zelle" data-z="2"></div></td><td><div class="schnitt" data-s="2">12,00</div></td></tr>
+          <tr><td><b>Jung</b>, Felix</td><td><div class="zelle g-schwach">4</div></td><td><div class="zelle" data-z="3"></div></td><td><div class="schnitt" data-s="3">4,00</div></td></tr>
+        </tbody>
+      </table>
+      <figcaption class="demo-fuss">
+        <span><i class="g-gut"></i>ab 10 Punkten</span><span><i class="g-mittel"></i>5 bis 9</span><span><i class="g-schwach"></i>unter 5</span>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="abschnitt" id="video">
+  <div class="innen">
+    <div class="abschnittskopf zeig">
+      <span class="nummer">Teil 1 · In einer Minute</span>
+      <h2>So arbeitest du mit der Notenapp</h2>
+    </div>
+    <div class="video zeig">
+      <video controls preload="none" playsinline poster="assets/video/notenapp-erklaervideo-poster.jpg">
+        <source src="assets/video/notenapp-erklaervideo.mp4" type="video/mp4">
+        <a href="assets/video/notenapp-erklaervideo.mp4">Erklärvideo herunterladen</a>
+      </video>
+    </div>
+    <p class="unterzeile">Mit Ton, knapp eine Minute.</p>
+  </div>
+</section>
+
+<section class="abschnitt" id="funktionen">
+  <div class="innen">
+    <div class="abschnittskopf zeig">
+      <span class="nummer">Teil 2 · Funktionen</span>
+      <h2>Gebaut für den Schulalltag</h2>
+      <p>Kurs anlegen, Schülerliste aus Excel holen, Punkte eintippen. Mehr Einarbeitung brauchst du nicht.</p>
+    </div>
+    <div class="raster">
+      <article class="karte k4 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-list"/></svg></div>
+        <h3>Die Notentabelle rechnet mit</h3>
+        <p>Punkte von 0 bis 15, oder je Kurs Noten mit Tendenz wie 2+ und Viertelnoten wie 2-3. Die Farbe zeigt sofort, wo jemand steht, und die Schnitte für schriftlich, mündlich und gesamt sind immer aktuell.</p>
+        <div class="bild"><img src="assets/img/tabelle.webp" width="1280" height="860" loading="lazy" alt="Notentabelle eines Mathekurses mit farbig markierten Punkten und Durchschnitten"></div>
+      </article>
+      <article class="karte k2 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-phone"/></svg></div>
+        <h3>Im Unterricht: das Handy</h3>
+        <p>Mündliche Note, Fehlzeit oder vergessene Hausaufgabe trägst du mit zwei Fingertipps ein. In der Notentabelle tippst du Punkte über ein großes Tastenfeld, ganz ohne Bildschirmtastatur.</p>
+        <div class="bild handy"><img src="assets/img/handy-tastenfeld.webp" width="640" height="1117" loading="lazy" alt="Handy-Ansicht der Notentabelle mit Tastenfeld: farbige Knöpfe von 15 bis 0 für Jonas Bauer"></div>
+      </article>
+      <article class="karte k3 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-file"/></svg></div>
+        <h3>Klausuren nach Aufgaben</h3>
+        <p>Du trägst die Punkte pro Aufgabe ein, die App bildet Summe, Prozent und Note. Tab springt zur nächsten Aufgabe, Enter zum nächsten Schüler.</p>
+        <div class="bild"><img src="assets/img/aufgaben.webp" width="1280" height="860" loading="lazy" alt="Eingabe von Aufgabenpunkten für Klausur 2"></div>
+      </article>
+      <article class="karte k3 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-user"/></svg></div>
+        <h3>Jeder Schüler auf einen Blick</h3>
+        <p>Ein Klick auf den Namen zeigt alle Leistungen, den Verlauf als Kurve, die Fehlzeiten und einen Vorschlag für die Zeugnisnote.</p>
+        <div class="bild"><img src="assets/img/schueler.webp" width="1280" height="860" loading="lazy" alt="Schülerprofil von Lena Albrecht mit Leistungsverlauf"></div>
+      </article>
+      <article class="karte k3 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-user"/></svg></div>
+        <h3>Mündlicher Eindruck</h3>
+        <p>Halte mit einem Klick fest, wie jemand heute mitgemacht hat, von −− bis ++. Das zählt nicht in die Note, hilft dir aber am Ende des Halbjahres.</p>
+        <div class="bild"><img src="assets/hilfe/c-eindruck.webp" width="720" height="768" loading="lazy" alt="Mündlicher Eindruck mit Knöpfen von minus minus bis plus plus für jeden Schüler"></div>
+      </article>
+      <article class="karte k3 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-list"/></svg></div>
+        <h3>Sortiert, wie du willst</h3>
+        <p>Die Schülerliste sortierst du nach Name, Geschlecht oder Klasse, für gemischte Kurse, oder ganz in deiner eigenen Reihenfolge.</p>
+        <div class="bild"><img src="assets/hilfe/c-sortieren-eigen.webp" width="720" height="768" loading="lazy" alt="Schülerliste sortieren nach Name, Geschlecht, Klasse oder eigener Reihenfolge"></div>
+      </article>
+      <article class="karte k2 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-scale"/></svg></div>
+        <h3>Gewichtung, die hält</h3>
+        <p>Pro Kurs legst du fest, wie viel schriftlich und mündlich zählt. Sobald Noten drinstehen, sperrt die App die Gewichtung, damit sie sich nicht aus Versehen mitten im Schuljahr ändert.</p>
+      </article>
+      <article class="karte k2 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-download"/></svg></div>
+        <h3>Export als PDF und Excel</h3>
+        <p>Die Notenliste für die Konferenz kommt sauber formatiert als PDF, mit Gewichtung und Stand. Zum Weiterrechnen gibt es sie als Excel-Datei.</p>
+      </article>
+      <article class="karte k2 zeig">
+        <div class="sym"><svg aria-hidden="true"><use href="#i-archive"/></svg></div>
+        <h3>Neues Halbjahr</h3>
+        <p>Der alte Kurs wandert ins Archiv und bleibt dort lesbar. Den neuen startest du mit derselben Schülerliste und denselben Einstellungen.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="abschnitt" id="datenschutz">
+  <div class="innen">
+    <div class="abschnittskopf zeig">
+      <span class="nummer">Teil 3 · Datenschutz</span>
+      <h2>Was mit den Noten passiert</h2>
+      <p>Die Notenapp hat keinen eigenen Server, kein Benutzerkonto und kein Tracking. Was du einträgst, liegt auf deinem Gerät.</p>
+    </div>
+    <div class="kacheln zeig">
+      <div class="kachel"><svg aria-hidden="true"><use href="#i-lock"/></svg><h3>Verschlüsselt gespeichert</h3><p>Alle Daten liegen mit AES-256 verschlüsselt auf dem Gerät. Ohne deine PIN kann sie niemand lesen.</p></div>
+      <div class="kachel"><svg aria-hidden="true"><use href="#i-device"/></svg><h3>PIN oder Face ID</h3><p>Die App sperrt sich selbst. Am Handy entsperrst du sie auf Wunsch mit Face ID oder Fingerabdruck.</p></div>
+      <div class="kachel"><svg aria-hidden="true"><use href="#i-sync"/></svg><h3>Dein eigener Speicher</h3><p>Computer und Handy gleichen sich über WebDAV ab, zum Beispiel über iServ oder Nextcloud. Dort liegt nur eine verschlüsselte Datei.</p></div>
+      <div class="kachel"><svg aria-hidden="true"><use href="#i-code"/></svg><h3>Offen einsehbar</h3><p>Der Quellcode steht unter GPL-3.0 auf GitHub. Jeder kann nachprüfen, was die App tut.</p></div>
+    </div>
+    <div class="zweispaltig zeig">
+      <div>
+        <h3>Abgleich mit iServ</h3>
+        <p>Du gibst die Adresse deines iServ, Benutzername und Passwort ein. Dazu kommt ein eigenes Sync-Passwort, mit dem die App die Datei verschlüsselt, bevor sie das Gerät verlässt. Auf dem Server liegt dann nur unlesbarer Datensalat.</p>
+        <p class="hinweis">Die PIN lässt sich nicht zurücksetzen. Ohne sie sind die Daten nicht lesbar. Mach deshalb ab und zu einen Export oder schalte den Abgleich ein.</p>
+      </div>
+      <div class="bild"><img src="assets/img/sync.webp" width="1280" height="860" loading="lazy" alt="Einstellungen für den Abgleich mit iServ, Nextcloud oder einem anderen WebDAV-Speicher"></div>
+    </div>
+  </div>
+</section>
+
+<section class="abschnitt" id="screenshots">
+  <div class="innen">
+    <div class="abschnittskopf zeig">
+      <span class="nummer">Teil 4 · Screenshots</span>
+      <h2>Schau dich in Ruhe um</h2>
+    </div>
+  </div>
+  <div class="galerie" tabindex="0" role="region" aria-label="Screenshots, seitlich scrollbar">
+    <figure><button type="button" aria-label="Notentabelle mit Schnitten und Farben: vergrößern"><img src="assets/img/tabelle.webp" width="1280" height="860" loading="lazy" alt="Notentabelle mit Schnitten und Farben"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Notentabelle mit Schnitten und Farben</figcaption></figure>
+    <figure><button type="button" aria-label="Am Handy: mündliche Note, Fehlzeit, Notiz: vergrößern"><img src="assets/img/handy-heute.webp" width="640" height="1090" loading="lazy" alt="Am Handy: mündliche Note, Fehlzeit, Notiz" class="ganz"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Am Handy: mündliche Note, Fehlzeit, Notiz</figcaption></figure>
+    <figure><button type="button" aria-label="Am Handy: Punkte über das Tastenfeld eintippen: vergrößern"><img src="assets/img/handy-tastenfeld.webp" width="640" height="1117" loading="lazy" alt="Am Handy: Punkte über das Tastenfeld eintippen" class="ganz"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Am Handy: Punkte über das Tastenfeld eintippen</figcaption></figure>
+    <figure><button type="button" aria-label="Klausurpunkte pro Aufgabe: vergrößern"><img src="assets/img/aufgaben.webp" width="1280" height="860" loading="lazy" alt="Klausurpunkte pro Aufgabe"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Klausurpunkte pro Aufgabe</figcaption></figure>
+    <figure><button type="button" aria-label="Schülerprofil mit Leistungsverlauf: vergrößern"><img src="assets/img/schueler.webp" width="1280" height="860" loading="lazy" alt="Schülerprofil mit Leistungsverlauf"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Schülerprofil mit Leistungsverlauf</figcaption></figure>
+    <figure><button type="button" aria-label="Leistung bearbeiten, mit Notenspiegel: vergrößern"><img src="assets/img/notenspiegel.webp" width="1280" height="715" loading="lazy" alt="Leistung bearbeiten, mit Notenspiegel"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Leistung bearbeiten, mit Notenspiegel</figcaption></figure>
+    <figure><button type="button" aria-label="Kategorien und Gewichtung: vergrößern"><img src="assets/img/gewichtung.webp" width="1280" height="800" loading="lazy" alt="Kategorien und Gewichtung"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Kategorien und Gewichtung</figcaption></figure>
+    <figure><button type="button" aria-label="Kurs aus dem letzten Halbjahr im Archiv: vergrößern"><img src="assets/img/archiv.webp" width="1280" height="860" loading="lazy" alt="Kurs aus dem letzten Halbjahr im Archiv"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Kurs aus dem letzten Halbjahr im Archiv</figcaption></figure>
+    <figure><button type="button" aria-label="Abgleich über iServ, Nextcloud oder WebDAV: vergrößern"><img src="assets/img/sync.webp" width="1280" height="860" loading="lazy" alt="Abgleich über iServ, Nextcloud oder WebDAV"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>Abgleich über iServ, Nextcloud oder WebDAV</figcaption></figure>
+    <figure><button type="button" aria-label="PIN festlegen beim ersten Start: vergrößern"><img src="assets/img/pin.webp" width="1280" height="809" loading="lazy" alt="PIN festlegen beim ersten Start"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>PIN festlegen beim ersten Start</figcaption></figure>
+    <figure><button type="button" aria-label="PDF-Export für die Notenkonferenz: vergrößern"><img src="assets/img/export-pdf.webp" width="819" height="579" loading="lazy" alt="PDF-Export für die Notenkonferenz" class="ganz"><span class="lupe" aria-hidden="true"><svg><use href="#i-lupe"/></svg></span></button><figcaption>PDF-Export für die Notenkonferenz</figcaption></figure>
+  </div>
+  <p class="galerie-hinweis">Zum Vergrößern antippen, seitlich wischen für mehr.</p>
+  <dialog class="gross" aria-label="Screenshot vergrößert">
+    <button class="zu" type="button" aria-label="Schließen">×</button>
+    <img alt="">
+    <p></p>
+  </dialog>
+</section>
+
+<section class="abschnitt" id="download">
+  <div class="innen">
+    <div class="abschnittskopf zeig">
+      <span class="nummer">Teil 5 · Download</span>
+      <h2>Notenapp 2.3 installieren</h2>
+      <p>Kostenlos und ohne Anmeldung. Die Dateien kommen direkt aus dem GitHub-Projekt.</p>
+    </div>
+
+    <div class="umschalter" role="tablist" aria-label="Betriebssystem">
+      <button role="tab" id="t-windows" data-os="windows" aria-controls="p-windows" aria-selected="true"><svg aria-hidden="true"><use href="#i-windows"/></svg>Windows</button>
+      <button role="tab" id="t-mac" data-os="mac" aria-controls="p-mac" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-apple"/></svg>Mac</button>
+      <button role="tab" id="t-android" data-os="android" aria-controls="p-android" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-android"/></svg>Android</button>
+      <button role="tab" id="t-ios" data-os="ios" aria-controls="p-ios" aria-selected="false" tabindex="-1"><svg aria-hidden="true"><use href="#i-apple"/></svg>iPhone</button>
+    </div>
+
+    <div class="tafel" role="tabpanel" id="p-windows" aria-labelledby="t-windows">
+      <div>
+        <h3>Windows</h3>
+        <p class="was">Windows 10 und 11</p>
+        <a class="knopf" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Windows-Setup.exe">Installer laden (.exe) <svg aria-hidden="true"><use href="#i-download"/></svg></a>
+        <a class="nebenlink" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Windows.msi">MSI-Paket für verwaltete Schul-PCs</a>
+      </div>
+      <ol>
+        <li><span>Datei <b>Notenapp-Windows-Setup.exe</b> herunterladen und doppelklicken.</span></li>
+        <li><span>Meldet Windows „Der Computer wurde durch Windows geschützt“, auf <b>Weitere Informationen</b> und dann <b>Trotzdem ausführen</b> klicken. Die Meldung kommt, weil die App neu ist und kein kostenpflichtiges Windows-Zertifikat hat.</span></li>
+        <li><span>Der Installation folgen und die Notenapp aus dem Startmenü öffnen.</span></li>
+        <li><span>PIN festlegen. Fertig. Wer erst schauen will, lädt den Beispielkurs.</span></li>
+      </ol>
+    </div>
+
+    <div class="tafel" role="tabpanel" id="p-mac" aria-labelledby="t-mac" hidden>
+      <div>
+        <h3>Mac</h3>
+        <p class="was">Apple-Chip und Intel</p>
+        <a class="knopf" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Mac.dmg">Disk-Image laden (.dmg) <svg aria-hidden="true"><use href="#i-download"/></svg></a>
+      </div>
+      <ol>
+        <li><span>Datei <b>Notenapp-Mac.dmg</b> herunterladen und öffnen.</span></li>
+        <li><span>Die <b>Notenapp</b> in den Ordner „Programme“ ziehen.</span></li>
+        <li><span>Aus „Programme“ starten. Die App ist von Apple geprüft, der Mac öffnet sie ohne Umweg.</span></li>
+        <li><span>PIN festlegen. Fertig.</span></li>
+      </ol>
+    </div>
+
+    <div class="tafel" role="tabpanel" id="p-android" aria-labelledby="t-android" hidden>
+      <div>
+        <h3>Android</h3>
+        <p class="was">Handy und Tablet</p>
+        <a class="knopf" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Android.apk">App-Datei laden (.apk) <svg aria-hidden="true"><use href="#i-download"/></svg></a>
+      </div>
+      <div>
+        <ol>
+          <li><span>Diese Seite auf dem Handy öffnen und <b>Notenapp-Android.apk</b> herunterladen.</span></li>
+          <li><span>Die Datei antippen. Android fragt einmal, ob dein Browser Apps installieren darf. Für diese Installation erlauben.</span></li>
+          <li><span><b>Installieren</b> tippen und die App öffnen.</span></li>
+          <li><span>PIN festlegen. Fertig.</span></li>
+        </ol>
+        <p class="klein">Die App kommt nicht aus dem Play Store. Neue Versionen lädst du hier und installierst sie einfach über die alte.</p>
+      </div>
+    </div>
+
+    <div class="tafel" role="tabpanel" id="p-ios" aria-labelledby="t-ios" hidden>
+      <div>
+        <h3>iPhone und iPad</h3>
+        <p class="was">Bald im App Store</p>
+        <span class="knopf aus" aria-disabled="true">Noch nicht verfügbar</span>
+      </div>
+      <div>
+        <p>Die iPhone-App läuft schon im Testbetrieb über Apples TestFlight und kommt als Nächstes in den App Store. Sobald sie dort steht, findest du hier den Link.</p>
+        <p class="klein">Bis dahin nutzt du die Notenapp am Computer. Über den Abgleich kommen deine Daten später aufs iPhone.</p>
+      </div>
+    </div>
+
+    <p class="alle-versionen">Alle Versionen und Änderungen: <a href="https://github.com/michaelschnirch/notenapp/releases">Releases auf GitHub</a></p>
+  </div>
+</section>
+
+<section class="abschnitt" id="fragen">
+  <div class="innen">
+    <div class="abschnittskopf zeig">
+      <span class="nummer">Teil 6 · Fragen</span>
+      <h2>Häufige Fragen</h2>
+    </div>
+    <div class="fragen zeig">
+      <details><summary>Was kostet die Notenapp?</summary><div class="antwort"><p>Nichts. Es gibt keine Bezahlversion, keine Werbung und kein Abo. Die App ist freie Software unter der GPL-3.0.</p></div></details>
+      <details><summary>Wo liegen meine Noten?</summary><div class="antwort"><p>Verschlüsselt auf deinem Computer oder Handy. Schaltest du den Abgleich ein, liegt zusätzlich eine verschlüsselte Datei auf dem Speicher, den du selbst angibst, etwa deinem iServ. Der Entwickler bekommt davon nichts zu sehen.</p></div></details>
+      <details><summary>Darf ich die App an meiner Schule benutzen?</summary><div class="antwort"><p>Das regelt jedes Bundesland etwas anders, oft auch die einzelne Schule. Die Notenapp speichert lokal und verschlüsselt und gleicht nur über einen Speicher ab, den die Schule bereitstellt. Frag im Zweifel deine Schulleitung oder die Datenschutzbeauftragten.</p></div></details>
+      <details><summary>Was passiert, wenn ich die PIN vergesse?</summary><div class="antwort"><p>Dann lassen sich die Daten nicht wiederherstellen. Genau das schützt sie vor fremden Blicken. Merk dir die PIN gut und sichere ab und zu per Export oder Abgleich.</p></div></details>
+      <details><summary>Geht das auch ohne Internet?</summary><div class="antwort"><p>Ja. Internet brauchst du nur für den Abgleich zwischen deinen Geräten.</p></div></details>
+      <details><summary>Muss ich am Handy über die Bildschirmtastatur tippen?</summary><div class="antwort"><p>Nein. Auf Handy und Tablet öffnet sich beim Antippen einer Zelle ein Tastenfeld mit allen Punkten als Knöpfen. Nach dem Tippen springt die App zum nächsten Schüler. Wer doch lieber tippt, nimmt den Knopf „Tastatur“ oder stellt es in den Einstellungen um. Das Tastenfeld zeigt genau die Werte deines Kurses: Punkte von 15 bis 0, Noten von 1+ bis 6 oder alle Viertelnoten. Tippst du über die Tastatur etwas ein, das nicht dazu passt, sagt dir die App Bescheid.</p></div></details>
+      <details><summary>Wann kommt die iPhone-App?</summary><div class="antwort"><p>Sie wird gerade über TestFlight getestet und soll als Nächstes in den App Store. Sobald sie dort ist, steht der Link hier auf der Seite.</p></div></details>
+    </div>
+    <p class="mehr-hilfe zeig">Mehr Antworten und Anleitungen mit Bildern, vom Kurs anlegen bis zur Verbindung mit iServ, findest du in der <a class="hilfe-link" href="hilfe.html">Hilfe</a>.</p>
+  </div>
+</section>
+
+<section class="abschnitt schluss">
+  <div class="innen zeig">
+    <img src="assets/img/icon-192.png" width="84" height="84" alt="">
+    <h2>Probier es mit dem Beispielkurs</h2>
+    <p>Die App bringt einen Kurs mit 18 erfundenen Schülern mit. So siehst du in zwei Minuten, ob sie zu dir passt.</p>
+    <div class="stores" data-stores>
+      <a class="store" data-os="windows" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Windows-Setup.exe"><svg aria-hidden="true"><use href="#i-windows"/></svg><span><small>Download für</small><strong>Windows</strong></span></a>
+        <a class="store" data-os="mac" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Mac.dmg"><svg aria-hidden="true"><use href="#i-apple"/></svg><span><small>Download für</small><strong>macOS</strong></span></a>
+        <a class="store" data-os="android" href="https://github.com/michaelschnirch/notenapp/releases/latest/download/Notenapp-Android.apk"><svg aria-hidden="true"><use href="#i-android"/></svg><span><small>Download für</small><strong>Android</strong></span></a>
+        <span class="store bald" data-os="ios"><svg aria-hidden="true"><use href="#i-apple"/></svg><span><small>Bald im</small><strong>App Store</strong></span></span>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="fuss">
+  <div class="innen">
+    <span>© 2026 Michael Schnirch · Notenapp ist freie Software (GPL-3.0)</span>
+    <nav aria-label="Rechtliches">
+      <a href="hilfe.html">Hilfe und Support</a>
+      <a href="https://github.com/michaelschnirch/notenapp">Quellcode</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="assets/main.js" defer></script>
+</body>
+</html>
