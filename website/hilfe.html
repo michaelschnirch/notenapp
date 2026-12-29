@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilfe und Anleitungen · Notenapp</title>
+<meta name="description" content="Anleitungen zur Notenapp: Kurs anlegen, Noten eingeben, Gewichtung anpassen, Schülerliste sortieren, mündlicher Eindruck und Abgleich mit iServ. Mit Bildern Schritt für Schritt.">
+<meta property="og:title" content="Notenapp: Hilfe und Anleitungen">
+<meta property="og:image" content="assets/img/teilen.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/img/icon-32.png">
+<link rel="apple-touch-icon" href="assets/img/icon-192.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="hilfeseite">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.1 10.4 4v7.3H3V5.1Zm8.4-1.2L21 2.5v8.8h-9.6V3.9ZM3 12.7h7.4V20L3 18.9v-6.2Zm8.4 0H21v8.8l-9.6-1.4v-7.4Z"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="i-android" viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.2 4.2L19 7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></g></symbol>
+  <symbol id="i-device" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><circle cx="12" cy="11" r="2.6"/><path d="M8.5 17.2a4.2 4.2 0 0 1 7 0"/></g></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.3L20 15.5"/><path d="M20 20v-4.5h-4.5"/></g></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></g></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14"/><path d="m5 7-3 6a3 3 0 0 0 6 0L5 7Zm14 0-3 6a3 3 0 0 0 6 0l-3-6Z"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></g></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19V8.5M10 12.5h4"/></g></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></g></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></g></symbol>
+  <symbol id="i-lupe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v5M8 10.5h5"/></g></symbol>
+</svg>
+<a class="springen" href="#inhalt">Zum Inhalt springen</a>
+
+<header class="kopf">
+  <div class="innen">
+    <a class="marke" href="index.html" aria-label="Notenapp, zur Startseite">
+      <img src="assets/img/icon-64.png" width="28" height="28" alt=""><span><span class="n">Noten</span><span class="a">app</span></span>
+    </a>
+    <nav aria-label="Seitenbereiche">
+      <a href="index.html#funktionen">Funktionen</a>
+      <a href="index.html#datenschutz">Datenschutz</a>
+      <a class="hilfe-link" href="hilfe.html" aria-current="page">Hilfe</a>
+      <a class="dl-link" href="index.html#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="inhalt">
+
+<section class="buehne hilfe-buehne">
+  <div class="innen">
+    <div>
+      <span class="vorzeile">Hilfe und Support · Version 2.3</span>
+      <h1>So arbeitest du mit der <span class="zwei">Notenapp</span>.</h1>
+      <p class="unter">Hier findest du jeden wichtigen Handgriff Schritt für Schritt, mit Bildern aus der App. Alle Namen in den Bildern sind erfunden.</p>
+    </div>
+  </div>
+</section>
+
+<section class="abschnitt hilfe-inhalt">
+  <div class="innen">
+    <nav class="themen" aria-label="Anleitungen">
+      <a href="#start"><svg aria-hidden="true"><use href="#i-lock"/></svg><span><b>Erster Start</b>PIN festlegen, Beispielkurs</span></a>
+      <a href="#kurs"><svg aria-hidden="true"><use href="#i-user"/></svg><span><b>Kurs anlegen</b>mit Schülerliste aus Excel</span></a>
+      <a href="#leistung"><svg aria-hidden="true"><use href="#i-file"/></svg><span><b>Leistungen anlegen</b>Klausur, Test, GFS</span></a>
+      <a href="#noten"><svg aria-hidden="true"><use href="#i-list"/></svg><span><b>Noten eingeben</b>am Computer</span></a>
+      <a href="#handy"><svg aria-hidden="true"><use href="#i-phone"/></svg><span><b>Im Unterricht</b>am Handy und Tablet</span></a>
+      <a href="#gewichtung"><svg aria-hidden="true"><use href="#i-scale"/></svg><span><b>Kategorien und Gewichtung</b>anpassen</span></a>
+      <a href="#sortieren"><svg aria-hidden="true"><use href="#i-list"/></svg><span><b>Schülerliste sortieren</b>nach Name, Klasse, Geschlecht</span></a>
+      <a href="#eindruck"><svg aria-hidden="true"><use href="#i-user"/></svg><span><b>Mündlicher Eindruck</b>von −− bis ++</span></a>
+      <a href="#export"><svg aria-hidden="true"><use href="#i-download"/></svg><span><b>Zeugnisnote und Export</b>PDF und Excel</span></a>
+      <a href="#halbjahr"><svg aria-hidden="true"><use href="#i-archive"/></svg><span><b>Neues Halbjahr</b>übernehmen oder archivieren</span></a>
+      <a href="#iserv"><svg aria-hidden="true"><use href="#i-sync"/></svg><span><b>Verbindung zu iServ</b>Computer und Handy abgleichen</span></a>
+      <a href="#sicherheit"><svg aria-hidden="true"><use href="#i-device"/></svg><span><b>PIN und Sicherungen</b>damit nichts verloren geht</span></a>
+      <a href="#support"><svg aria-hidden="true"><use href="#i-code"/></svg><span><b>Support</b>Fehler melden, Frage stellen</span></a>
+    </nav>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="anleitung" id="start">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 1</span>
+      <h2>Erster Start</h2>
+      <p>Beim ersten Öffnen legst du eine PIN fest. Mit ihr verschlüsselt die App alle Noten auf deinem Gerät.</p>
+      <ol class="schritte">
+        <li>Gib eine PIN ein, mindestens 4 Zeichen. Sechs oder mehr sind besser.</li>
+        <li>Wiederhole die PIN und tippe auf <b>Weiter</b>.</li>
+        <li>Willst du erst einmal schauen, wähle <b>Beispielkurs laden</b>. Du bekommst einen Mathekurs mit 18 erfundenen Schülern und ein paar Noten. Löschen kannst du ihn später unter <b>⚙ Kurs</b>.</li>
+      </ol>
+      <p class="hinweis"><b>Wichtig:</b> Die PIN lässt sich nicht zurücksetzen. Wer sie vergisst, kommt nicht mehr an die Daten. Schreib sie dir an einem sicheren Ort auf.</p>
+    </div>
+    <figure class="bildschirm"><img src="assets/img/pin.webp" width="1280" height="809" loading="lazy" alt="Startbildschirm der Notenapp mit den Feldern zum Festlegen der PIN"><figcaption>Beim ersten Start legst du die PIN fest.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="anleitung" id="kurs">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 2</span>
+      <h2>Kurs anlegen</h2>
+      <p>Ein Kurs ist eine Lerngruppe in einem Halbjahr, zum Beispiel „D2 J1“. Du legst ihn in einem einzigen Formular an, samt Schülerliste.</p>
+      <ol class="schritte">
+        <li>Klicke links unten auf <b>+ Neuer Kurs</b>. Am Handy heißt der Knopf oben <b>+ Kurs</b>.</li>
+        <li>Trag <b>Kursname</b> und <b>Fach</b> ein. Schuljahr und Halbjahr sind schon vorausgefüllt.</li>
+        <li>Wähle das <b>Notensystem</b>: 15 Punkte für die Oberstufe, Noten 1 bis 6 mit + und −, oder Viertelnoten wie 2-3.</li>
+        <li>Lege fest, wie viel schriftlich und mündlich zählen. Die Knöpfe <b>50 / 50</b>, <b>60 / 40</b> und <b>2/3 schriftlich</b> füllen das in einem Klick aus. Mehr dazu in <a href="#gewichtung">Anleitung 6</a>.</li>
+        <li>Kopiere die Namen aus Excel oder aus der Schulverwaltung und füge sie bei <b>Schülerliste</b> ein (Strg+V). Eine Zeile pro Schüler, etwa „Müller, Anna“ oder zwei Spalten Nachname und Vorname. Spalten für Klasse und Geschlecht (w, m, d) erkennt die App mit.</li>
+        <li>Unter dem Feld steht, wie viele Schüler die App erkannt hat. Stimmt das, klicke auf <b>Kurs anlegen</b>.</li>
+      </ol>
+      <p class="tipp"><b>Tipp:</b> Hast du schon einen Kurs, kannst du oben eine <b>Vorlage</b> wählen. Dann übernimmt die App Fach, Notensystem, Gewichtung und Notenschlüssel, auf Wunsch auch die Leistungen als leere Spalten. Einzelne Schüler fügst du später über <b>+ Schüler</b> hinzu.</p>
+    </div>
+    <div class="a-bilder">
+      <figure class="bildschirm"><img src="assets/hilfe/c-kurs-anlegen.webp" width="590" height="865" loading="lazy" alt="Formular Neuer Kurs mit Kursname D2 J1, Fach Deutsch, Gewichtung 50 zu 50 und eingefügter Schülerliste mit Klasse und Geschlecht"><figcaption>Schülerliste einfügen: Die App erkennt Namen, Klasse und Geschlecht.</figcaption></figure>
+      <figure class="bildschirm"><img src="assets/hilfe/c-kurs-neu.webp" width="1280" height="800" loading="lazy" alt="Neu angelegter Kurs D2 J1 mit sechs Schülern und noch ohne Leistungen"><figcaption>Der neue Kurs ist angelegt und wartet auf die erste Leistung.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="anleitung" id="leistung">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 3</span>
+      <h2>Leistungen anlegen</h2>
+      <p>Jede Klausur, jeder Test und jede GFS bekommt in der Notentabelle eine eigene Spalte.</p>
+      <ol class="schritte">
+        <li>Klicke auf <b>+ Leistung</b> oder auf das <b>+</b> rechts neben der letzten Spalte.</li>
+        <li>Wähle die Art: Klausur, GFS/Referat, Mündlich, Test oder Sonstiges.</li>
+        <li>Gib Titel und Datum ein.</li>
+        <li>Bei <b>Zählt zu</b> wählst du die Kategorie, etwa Schriftlich. Das <b>Gewicht</b> sagt, wie oft die Leistung innerhalb der Kategorie zählt. Eine Klausur mit Faktor 2 zählt doppelt so viel wie ein Test mit Faktor 1.</li>
+        <li>Klicke auf <b>Speichern</b>.</li>
+      </ol>
+      <p class="tipp"><b>Klausur nach Aufgaben:</b> Setzt du den Haken bei <b>Mit Aufgabenpunkten</b>, legst du die Aufgaben mit ihrer Punktzahl an. Später trägst du die Punkte pro Aufgabe ein, und die App berechnet die Note über den Notenschlüssel des Kurses.</p>
+    </div>
+    <div class="a-bilder zwei">
+      <figure class="bildschirm"><img src="assets/hilfe/c-leistung.webp" width="520" height="410" loading="lazy" alt="Dialog Neue Leistung mit Art Klausur, Titel Klausur 1, Kategorie Schriftlich und Gewicht 2"><figcaption>Eine neue Klausur mit doppeltem Gewicht.</figcaption></figure>
+      <figure class="bildschirm"><img src="assets/hilfe/c-leistung-aufgaben.webp" width="520" height="572" loading="lazy" alt="Dialog Neue Leistung mit drei Aufgaben zu je 10 Punkten"><figcaption>Mit Aufgabenpunkten: drei Aufgaben, zusammen 30 Punkte.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="anleitung" id="noten">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 4</span>
+      <h2>Noten eingeben am Computer</h2>
+      <p>Die Notentabelle funktioniert wie eine Tabellenkalkulation, nur ohne Formeln.</p>
+      <ol class="schritte">
+        <li>Klicke in die Zelle des Schülers unter der passenden Leistung.</li>
+        <li>Tippe die Punkte ein, zum Beispiel 11. Eine Note wie „2-“ oder ein Prozentwert wie „73%“ geht auch, die App rechnet sie um.</li>
+        <li>Mit <b>Enter</b> springst du zum nächsten Schüler, mit <b>Tab</b> und den Pfeiltasten durch die Tabelle.</li>
+        <li>Unten kannst du eine <b>Notiz zur Note</b> schreiben, etwa „nachgeschrieben“.</li>
+      </ol>
+      <p>Die Farbe zeigt sofort, wo jemand steht, und rechts rechnet die App die Schnitte für schriftlich, mündlich und gesamt mit. Hast du dich vertippt, klicke im Hinweis unten rechts auf <b>Rückgängig</b>.</p>
+      <p class="tipp"><b>Kurzbefehle:</b> Strg+K sucht nach Schülern, Kursen und Leistungen. Auf dem Mac nimmst du ⌘ statt Strg. Alle Kürzel stehen in den Einstellungen.</p>
+    </div>
+    <figure class="bildschirm breit"><img src="assets/hilfe/c-noten-eingeben.webp" width="1280" height="800" loading="lazy" alt="Notentabelle des Beispielkurses, eine Zelle bei Jonas Bauer ist markiert und enthält 11 Punkte"><figcaption>Zelle anklicken, Punkte tippen, Enter. Die Schnitte rechts stimmen sofort.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="anleitung" id="handy">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 5</span>
+      <h2>Im Unterricht: Handy und Tablet</h2>
+      <p>Am Handy öffnet die App mit <b>Jetzt</b>. Von dort trägst du mündliche Noten, Fehlzeiten, vergessene Hausaufgaben und Notizen mit wenigen Fingertipps ein.</p>
+      <ol class="schritte">
+        <li>Tippe auf <b>Mündliche Note</b>.</li>
+        <li>Tippe den Schüler an.</li>
+        <li>Tippe die Punkte an. Fertig. Die Note landet in einer Spalte für den heutigen Tag, zum Beispiel „Mündl. 29.12.“.</li>
+      </ol>
+      <p>In der <b>Notentabelle</b> öffnet sich beim Antippen einer Zelle ein Tastenfeld mit allen Werten deines Notensystems. Nach dem Tippen springt es zum nächsten Schüler. Willst du doch die Bildschirmtastatur, tippe auf <b>Tastatur</b>. Dauerhaft umstellen kannst du das unter <b>Einstellungen</b>, <b>Noteneingabe in der Tabelle</b>.</p>
+    </div>
+    <div class="a-bilder handys">
+      <figure class="handy"><img src="assets/hilfe/h-jetzt.webp" width="600" height="1022" loading="lazy" alt="Handy-Ansicht Jetzt mit großen Knöpfen Mündliche Note, Mündlicher Eindruck, Fehlzeit und Notiz"><figcaption>1. Jetzt</figcaption></figure>
+      <figure class="handy"><img src="assets/hilfe/h-muendlich-1.webp" width="600" height="1022" loading="lazy" alt="Handy-Ansicht mit allen Schülern des Kurses als Kacheln"><figcaption>2. Schüler wählen</figcaption></figure>
+      <figure class="handy"><img src="assets/hilfe/h-muendlich-2.webp" width="600" height="1022" loading="lazy" alt="Handy-Ansicht mit großen Punkte-Knöpfen von 15 bis 0 für Lena Albrecht"><figcaption>3. Punkte tippen</figcaption></figure>
+      <figure class="handy"><img src="assets/hilfe/h-tastenfeld.webp" width="600" height="1022" loading="lazy" alt="Notentabelle am Handy mit geöffnetem Tastenfeld für Elif Çelik"><figcaption>Tastenfeld in der Tabelle</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="anleitung" id="gewichtung">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 6</span>
+      <h2>Kategorien und Gewichtung anpassen</h2>
+      <p>Kategorien sind die Teile, aus denen sich die Gesamtnote zusammensetzt, meistens Schriftlich und Mündlich. Du kannst auch eigene anlegen, etwa Klausuren, Tests und Referate.</p>
+      <ol class="schritte">
+        <li>Klicke unter dem Kursnamen auf die Zeile mit der Gewichtung, etwa „Schriftlich 50 % · Mündlich 50 %“. Oder öffne <b>⚙ Kurs</b>.</li>
+        <li>Ändere Namen und Prozente. Mit <b>+ Kategorie</b> kommt eine weitere dazu, mit ✕ fällt eine weg.</li>
+        <li>Die Summe muss 100 % ergeben. Die App zeigt sie unter der Liste an.</li>
+        <li>Klicke auf <b>Speichern</b>.</li>
+      </ol>
+      <p class="hinweis"><b>Gesperrt, sobald Noten drinstehen:</b> Die Gewichtung soll sich mitten im Schuljahr nicht aus Versehen ändern. Deshalb erscheint ein Schloss, sobald der Kurs Noten hat. Namen darfst du weiter ändern. Musst du die Prozente wirklich anpassen, geht das über <b>Trotzdem ändern …</b>.</p>
+      <p>In den Kurs-Einstellungen legst du außerdem fest, wie die Zeugnisnote gerundet wird (ab ,5 aufrunden, immer abrunden oder immer aufrunden), und siehst den Notenschlüssel für Prozentwerte.</p>
+    </div>
+    <div class="a-bilder zwei">
+      <figure class="bildschirm"><img src="assets/hilfe/c-gewichtung.webp" width="520" height="386" loading="lazy" alt="Dialog Kategorien und Gewichtung mit Schriftlich 50 Prozent und Mündlich 50 Prozent, Hinweis auf die Sperre"><figcaption>Kategorien und Gewichtung, hier schon gesperrt.</figcaption></figure>
+      <figure class="bildschirm"><img src="assets/hilfe/c-kurs-einstellungen.webp" width="720" height="768" loading="lazy" alt="Kurs-Einstellungen mit Notensystem, Rundung der Zeugnisnote, Gewichtung und Halbjahr abschließen"><figcaption>Kurs-Einstellungen mit Rundung und Notenschlüssel.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="anleitung" id="sortieren">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 7</span>
+      <h2>Schülerliste sortieren</h2>
+      <p>Die Reihenfolge der Schüler gilt überall im Kurs, in der Tabelle, am Handy und im Export.</p>
+      <ol class="schritte">
+        <li>Klicke in der Notentabelle oben links auf <b>Name ⇅</b>.</li>
+        <li>Wähle <b>Alphabetisch</b>, <b>Geschlecht</b>, <b>Klasse</b> oder <b>Eigene Reihenfolge</b>.</li>
+        <li>Bei eigener Reihenfolge ziehst du einen Schüler am Griff ⠿ an die richtige Stelle oder nimmst die Pfeile.</li>
+        <li>Klicke auf <b>Speichern</b>.</li>
+      </ol>
+      <p>Klasse und Geschlecht trägst du direkt in dieser Liste ein, oder sie kommen schon beim Einfügen aus Excel mit. Beides ist freiwillig. Nach Klasse zu sortieren hilft vor allem in gemischten Kursen.</p>
+    </div>
+    <figure class="bildschirm"><img src="assets/hilfe/c-sortieren-eigen.webp" width="720" height="768" loading="lazy" alt="Dialog Schülerliste sortieren mit den Möglichkeiten Alphabetisch, Geschlecht, Klasse und Eigene Reihenfolge, daneben Felder für Klasse und Geschlecht"><figcaption>Eigene Reihenfolge: am Griff ziehen oder mit den Pfeilen verschieben.</figcaption></figure>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="anleitung" id="eindruck">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 8</span>
+      <h2>Mündlicher Eindruck</h2>
+      <p>Manchmal willst du nur festhalten, dass jemand heute gut oder schwach mitgemacht hat, ohne gleich eine Note zu geben. Dafür gibt es den Eindruck mit fünf Stufen: −−, −, 0, +, ++.</p>
+      <p class="hinweis"><b>Zählt nicht in die Note.</b> Der Eindruck ist nur ein Hinweis für dich. Er steht auch nicht im PDF oder in der Excel-Datei.</p>
+      <h3>Am Computer</h3>
+      <ol class="schritte">
+        <li>Klicke auf <b>± Eindruck</b>.</li>
+        <li>Das Datum steht auf heute. Klicke bei jedem Schüler auf die passende Stufe. Jeder Klick ist sofort gespeichert.</li>
+        <li>Klicke auf <b>Fertig</b>.</li>
+      </ol>
+      <h3>Am Handy</h3>
+      <ol class="schritte">
+        <li>Tippe bei <b>Jetzt</b> auf <b>Mündlicher Eindruck</b>.</li>
+        <li>Tippe den Schüler an, dann die Stufe. Danach bist du wieder in der Schülerliste und siehst, wer schon einen Eindruck hat.</li>
+      </ol>
+      <p>Im Schülerprofil siehst du alle Eindrücke mit Datum und eine Tendenz daraus. Das hilft bei der mündlichen Note am Ende des Halbjahres.</p>
+    </div>
+    <div class="a-bilder gemischt">
+      <figure class="bildschirm"><img src="assets/hilfe/c-eindruck.webp" width="720" height="768" loading="lazy" alt="Dialog Mündlicher Eindruck mit Knöpfen von minus minus bis plus plus für jeden Schüler, bei einigen ist schon ein Eindruck vergeben"><figcaption>Am Computer: ein Klick pro Schüler.</figcaption></figure>
+      <figure class="handy"><img src="assets/hilfe/h-eindruck.webp" width="600" height="1022" loading="lazy" alt="Handy-Ansicht Mündlicher Eindruck für Lena Albrecht mit fünf großen Knöpfen"><figcaption>Am Handy: Stufe antippen.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="anleitung" id="export">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 9</span>
+      <h2>Zeugnisnote und Export</h2>
+      <p>Ein Klick auf einen Namen öffnet das Schülerprofil. Dort stehen alle Leistungen, die Schnitte, ein <b>Vorschlag für die Zeugnisnote</b>, der Eindruck und der Verlauf als Kurve. Über <b>PDF</b> druckst du das Profil eines einzelnen Schülers.</p>
+      <ol class="schritte">
+        <li>Für die Notenkonferenz klickst du auf <b>⤓ Export</b>.</li>
+        <li>Wähle <b>Als PDF (zum Drucken)</b> oder <b>Als Excel-Datei</b>. Beide enthalten alle Schüler, Leistungen, Schnitte, Zeugnisnoten und den Notenspiegel.</li>
+        <li>Den Notenspiegel einer einzelnen Klausur druckst du über einen Klick auf ihre Spalte.</li>
+      </ol>
+      <p class="hinweis">Exportierte Dateien sind nicht verschlüsselt. Behandle sie wie jede andere Notenliste.</p>
+    </div>
+    <div class="a-bilder zwei">
+      <figure class="bildschirm"><img src="assets/hilfe/c-schueler.webp" width="520" height="768" loading="lazy" alt="Schülerprofil von Lena Albrecht mit Leistungen, Schnitten, Vorschlag Zeugnisnote und mündlichem Eindruck"><figcaption>Schülerprofil mit Vorschlag für die Zeugnisnote.</figcaption></figure>
+      <figure class="bildschirm"><img src="assets/hilfe/c-export.webp" width="520" height="344" loading="lazy" alt="Dialog Notenliste exportieren mit den Knöpfen Als PDF und Als Excel-Datei"><figcaption>Export als PDF oder Excel.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="anleitung" id="halbjahr">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 10</span>
+      <h2>Neues Halbjahr</h2>
+      <ol class="schritte">
+        <li>Öffne <b>⚙ Kurs</b>.</li>
+        <li>Unter <b>Halbjahr abschließen</b> wählst du <b>Ins nächste Halbjahr übernehmen …</b>. Die App legt einen neuen Kurs mit denselben Schülern und Einstellungen an.</li>
+        <li>Endet der Kurs, wählst du <b>Archivieren</b>.</li>
+      </ol>
+      <p>Archivierte Kurse bleiben lesbar und lassen sich weiter exportieren.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="anleitung" id="iserv">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 11</span>
+      <h2>Verbindung zu iServ</h2>
+      <p>Mit dem Abgleich hast du dieselben Noten auf Computer und Handy. Die App legt dafür auf deinem iServ eine einzige verschlüsselte Datei im Ordner „Notenapp“ ab. Die Schule kann sie nicht lesen, denn den Schlüssel kennst nur du.</p>
+      <h3>Das brauchst du</h3>
+      <ul class="liste">
+        <li>die Adresse deines iServ, also das, was du im Browser eintippst, zum Beispiel <code>meine-schule.de</code></li>
+        <li>deinen iServ-Account (meist <code>vorname.nachname</code>) und dein iServ-Passwort</li>
+        <li>ein neues <b>Sync-Passwort</b>, das du dir nur für die Notenapp ausdenkst, mindestens 8 Zeichen</li>
+      </ul>
+      <h3>Erstes Gerät verbinden</h3>
+      <ol class="schritte">
+        <li>Öffne <b>⚙ Einstellungen</b> und dort <b>Abgleich zwischen Geräten</b>.</li>
+        <li>Wähle <b>IServ</b>.</li>
+        <li>Trag die Adresse deines iServ ohne „https://“ ein. Die App verbindet sich daraus mit <code>https://webdav.meine-schule.de</code> und zeigt dir die Adresse unter den Feldern an.</li>
+        <li>Gib Benutzername und iServ-Passwort ein.</li>
+        <li>Denk dir das Sync-Passwort aus und trag es ein. Damit verschlüsselt die App die Datei, bevor sie auf den Server geht.</li>
+        <li>Klicke auf <b>Verbinden</b>. Oben steht danach „Alles synchron“.</li>
+      </ol>
+      <h3>Weitere Geräte</h3>
+      <ol class="schritte">
+        <li>Installiere die App auf dem Handy oder zweiten Computer und lege dort eine PIN fest.</li>
+        <li>Statt einen Kurs anzulegen, wählst du <b>Mit deinem Speicher verbinden</b>.</li>
+        <li>Gib dieselben iServ-Daten und <b>dasselbe Sync-Passwort</b> ein. Nach einem Moment sind alle Kurse da.</li>
+      </ol>
+      <p>Ab dann gleicht die App von selbst ab. Ohne Internet arbeitest du einfach weiter, die Änderungen gehen beim nächsten Mal raus. Wurde derselbe Eintrag auf zwei Geräten verschieden geändert, zeigt die App beide Werte und du tippst den richtigen an.</p>
+      <p class="hinweis"><b>Vorher klären:</b> In vielen Bundesländern brauchst du für Noten auf dem Schulserver oder privaten Geräten eine Genehmigung der Schulleitung. Frag dort kurz nach, bevor du den Abgleich einschaltest.</p>
+    </div>
+    <div class="a-bilder">
+      <figure class="bildschirm"><img src="assets/hilfe/c-iserv.webp" width="592" height="517" loading="lazy" alt="Einstellungen Abgleich zwischen Geräten mit IServ ausgewählt, Adresse meine-schule.de und Benutzername vorname.nachname, darunter die Adresse https://webdav.meine-schule.de"><figcaption>So sieht das ausgefüllte Formular aus. Unten zeigt die App, wohin sie sich verbindet.</figcaption></figure>
+      <figure class="bildschirm"><img src="assets/hilfe/c-iserv-info.webp" width="592" height="517" loading="lazy" alt="Erklärung hinter dem Info-Symbol: die Adresse, mit der du iServ im Browser öffnest"><figcaption>Unsicher? Hinter jedem ⓘ steht eine kurze Erklärung.</figcaption></figure>
+      <div class="tafel klein-tafel">
+        <h3>Klappt nicht?</h3>
+        <ul class="liste">
+          <li><b>Anmeldung abgelehnt:</b> Benutzername ohne „@…“ eingeben und das iServ-Passwort prüfen. Am besten einmal im Browser bei iServ anmelden.</li>
+          <li><b>Server nicht erreichbar:</b> Adresse ohne „www“ und ohne Pfad eingeben, nur <code>meine-schule.de</code>.</li>
+          <li><b>Immer noch nicht:</b> Der Zugang über WebDAV muss an deiner Schule eingeschaltet sein. Das kann der iServ-Admin prüfen.</li>
+          <li><b>Nextcloud oder anderer Speicher:</b> geht genauso, wähle oben den passenden Knopf.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="anleitung" id="sicherheit">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Anleitung 12</span>
+      <h2>PIN und Sicherungen</h2>
+      <ul class="liste">
+        <li>Die App sperrt sich nach 5 Minuten im Hintergrund von selbst.</li>
+        <li>Am Handy kannst du unter <b>Einstellungen</b>, <b>Sicherheit</b> das Entsperren mit Face ID oder Fingerabdruck einschalten. Dort änderst du auch die PIN.</li>
+        <li>Jeden Tag legt die App automatisch eine verschlüsselte Sicherung an und behält die letzten 14 Tage.</li>
+        <li>Mit <b>Sicherungsdatei speichern</b> legst du eine Kopie auf einen USB-Stick oder in deinen Schulordner. Zum Öffnen brauchst du die PIN, die beim Speichern galt.</li>
+      </ul>
+      <p class="hinweis">Ohne PIN lassen sich die Daten nicht wiederherstellen, auch nicht vom Entwickler. Eine Sicherungsdatei oder der Abgleich mit iServ schützt dich, wenn ein Gerät kaputtgeht.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Support -->
+<section class="anleitung support" id="support">
+  <div class="innen">
+    <div class="a-text">
+      <span class="nummer">Support</span>
+      <h2>Frage stellen oder Fehler melden</h2>
+      <p>Die Notenapp ist ein freies Projekt ohne Hotline. Fragen, Fehler und Wünsche sammeln wir auf GitHub. Dafür brauchst du ein kostenloses GitHub-Konto.</p>
+      <p><a class="knopf" href="https://github.com/michaelschnirch/notenapp/issues/new">Fehler melden oder Frage stellen</a> <a class="knopf zweit" href="https://github.com/michaelschnirch/notenapp/issues">Bekannte Fehler ansehen</a></p>
+      <h3>Das hilft bei einer Meldung</h3>
+      <ul class="liste">
+        <li>welches Gerät und welche Version (zum Beispiel Windows 11, Notenapp 2.3)</li>
+        <li>was du gemacht hast, was passieren sollte und was stattdessen passiert ist</li>
+        <li>ein Bildschirmfoto, am besten mit dem Beispielkurs</li>
+      </ul>
+      <p class="hinweis"><b>Bitte keine echten Schülerdaten</b> in Meldungen oder Bildschirmfotos. Meldungen auf GitHub sind öffentlich. Nimm den Beispielkurs oder schwärze die Namen.</p>
+      <p>Ohne GitHub-Konto erreichst du den Entwickler über die Angaben im <a href="impressum.html">Impressum</a>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="fuss">
+  <div class="innen">
+    <span>© 2026 Michael Schnirch · Notenapp ist freie Software (GPL-3.0)</span>
+    <nav aria-label="Rechtliches">
+      <a href="index.html">Startseite</a>
+      <a href="hilfe.html">Hilfe</a>
+      <a href="https://github.com/michaelschnirch/notenapp">Quellcode</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
